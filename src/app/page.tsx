@@ -11,21 +11,12 @@ type Page = "dashboard" | "masterlist" | "review" | "incomplete";
 
 const PAGES: Page[] = ["dashboard", "masterlist", "review", "incomplete"];
 
-// DEV ONLY: skip the login and go straight to the app.
-// Set to false (or delete these two lines) before you push.
-const SKIP_LOGIN = process.env.NODE_ENV === "development" && true;
-const DEV_ROLE = "admin"; // or "staff"
-
 export default function Home() {
   // undefined = still checking the session, null = signed out.
   const [me, setMe] = useState<{ role: string } | null | undefined>(undefined);
   const [page, setPage] = useState<Page>("dashboard");
 
   useEffect(() => {
-    if (SKIP_LOGIN) {
-      setMe({ role: DEV_ROLE });
-      return;
-    }
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => setMe(body?.data ?? null))
@@ -34,7 +25,7 @@ export default function Home() {
 
   // Sign out after INACTIVITY_MINUTES with no input.
   useEffect(() => {
-    if (!me || SKIP_LOGIN) return;
+    if (!me) return;
 
     let timer: ReturnType<typeof setTimeout>;
     const signOut = async () => {
@@ -56,6 +47,7 @@ export default function Home() {
     };
   }, [me]);
 
+  // Ignores keys for pages that don't exist yet (generate, templates, users, ...).
   const navigate = (p?: string) => {
     if (p === undefined) return;
     if ((PAGES as string[]).includes(p)) setPage(p as Page);
