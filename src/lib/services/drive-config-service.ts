@@ -4,7 +4,6 @@ import {
   updateDriveConfig,
 } from "@/lib/repositories/drive-config-repository";
 import { ApiError } from "@/lib/utils/api-error";
-import { logAudit } from "@/lib/services/audit.service";
 
 import type {
   CreateDriveConfigData,
@@ -33,13 +32,6 @@ export async function configureDrive(
     configured_by: actorId,
   });
 
-  await logAudit({
-    actorId,
-    action: "DRIVE_CONFIG_CREATED",
-    entityType: "drive_config",
-    entityId: String(config.id),
-    newValues: config,
-  });
 
   return config;
 }
@@ -70,14 +62,6 @@ export async function modifyDriveConfig(
 
   const config = await updateDriveConfig(updates);
 
-  await logAudit({
-    actorId,
-    action: "DRIVE_CONFIG_UPDATED",
-    entityType: "drive_config",
-    entityId: String(config.id),
-    oldValues: existingConfig,
-    newValues: config,
-  });
 
   return config;
 }
