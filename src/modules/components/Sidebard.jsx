@@ -40,6 +40,7 @@ const GROUPS = [
 ];
 
 // Only these pages exist in page.tsx so far. Add keys here as you build more.
+// NOTE: users, codes, drive and audit are listed but have no page in page.tsx yet, so clicking them does nothing.
 const AVAILABLE_PAGES = ["dashboard", "masterlist", "review" , "incomplete", "generate", "templates", "users", "codes", "drive", "audit"];
 
 /**
