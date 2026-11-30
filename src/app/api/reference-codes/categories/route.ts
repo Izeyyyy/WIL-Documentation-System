@@ -1,26 +1,26 @@
-import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/services/authorization-service";
-import { getReferenceCategories } from "@/lib/services/reference-codes.service";
-import { ApiError } from "@/lib/utils/api-error";
+import { categoryCreateSchema, createCategory, getReferenceCategories, parse } from "@/lib/services/reference-codes.service";
+import { readJson } from "@/lib/utils/read-json";
+import { successResponse } from "@/lib/utils/api-response";
+import { handleApiError } from "@/lib/utils/handle-api-error";
 
-export async function GET() {
+// ?all=1 includes inactive codes (Administrators managing codes); everyone else gets active ones.
+export async function GET(request: Request) {
   try {
-    await requireRole(["admin", "staff", "viewer"]);
-    const data = await getReferenceCategories();
-
-    return NextResponse.json({ data, error: null });
+    const all = new URL(request.url).searchParams.get("all") === "1";
+    await requireRole(all ? ["admin"] : ["admin", "staff", "viewer"]);
+    return successResponse(await getReferenceCategories(all), "Categories retrieved.");
   } catch (error) {
-    if (error instanceof ApiError) {
-      return NextResponse.json(
-        { data: null, error: error.message },
-        { status: error.statusCode }
-      );
-    }
+    return handleApiError(error);
+  }
+}
 
-    console.error("Unexpected reference categories API error:", error);
-    return NextResponse.json(
-      { data: null, error: "An unexpected error occurred." },
-      { status: 500 }
-    );
+export async function POST(request: Request) {
+  try {
+    await requireRole(["admin"]);
+    const input = parse(categoryCreateSchema, await readJson(request));
+    return successResponse(await createCategory(input), "Category added.", 201);
+  } catch (error) {
+    return handleApiError(error);
   }
 }

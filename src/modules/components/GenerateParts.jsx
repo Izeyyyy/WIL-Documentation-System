@@ -81,7 +81,7 @@ export function ReportForm({ fields, values, touched, programs, preparedBy, onCh
                 </svg>
               </span>
             ) : f.type === "readonly" ? (
-              <input type="text" value={preparedBy} readOnly className={styles.readonly} />
+              <input type="text" value={f.value ?? preparedBy} readOnly className={styles.readonly} />
             ) : f.type === "date" ? (
               <input
                 type="date"
