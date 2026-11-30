@@ -10,7 +10,7 @@ export async function getReferenceCategories(): Promise<CategoryReferenceCode[]>
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
-    .select("code,name,description,is_active")
+    .select("*")
     .eq("is_active", true)
     .order("name", { ascending: true });
 
@@ -52,7 +52,7 @@ export async function getReferencePurposes(
 
     const { data, error } = await supabase
       .from("purposes")
-      .select("code,name,description,is_active")
+      .select("*")
       .eq("is_active", true)
       .in("code", purposeCodes)
       .order("name", { ascending: true });
@@ -66,7 +66,7 @@ export async function getReferencePurposes(
 
   const { data, error } = await supabase
     .from("purposes")
-    .select("code,name,description,is_active")
+    .select("*")
     .eq("is_active", true)
     .order("name", { ascending: true });
 
@@ -84,7 +84,7 @@ export async function getReferenceRules(filters: {
   const supabase = await createClient();
   let query = supabase
     .from("classification_rules")
-    .select("id,category_code,purpose_code,match_on,pattern,priority,is_active")
+    .select("*")
     .eq("is_active", true)
     .order("priority", { ascending: true })
     .order("id", { ascending: true });

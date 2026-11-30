@@ -54,20 +54,20 @@ Google integration, no sync, no report generation.
 | FR-1.2.1 | Administrator lists users | M | partial | `src/app/api/users/route.ts` | |
 | FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | not started | | |
 | FR-1.2.3 | Edit name/role, activate/deactivate | M | partial | `src/app/api/users/[id]/route.ts` | |
-| FR-1.2.4 | Last active Administrator cannot be deactivated or demoted | M | not started | | |
+| FR-1.2.4 | Last active Administrator cannot be deactivated or demoted | M | partial | `guard_last_admin` trigger | `supabase/tests/database.test.sql` |
 | FR-1.2.5 | Every change audited with old and new values | M | partial | users/[id] | |
 | FR-1.2.6 | Deactivation ends access | M | partial | `requireActiveProfile` | `tests/require-role.test.ts` |
 | **UC-1.3 View Audit Logs** |
 | FR-1.3.1 | Filter by date range, user, action, entity; show old/new values | M | partial | `src/app/api/audit-logs/route.ts` | |
 | FR-1.3.2 | CSV export (formula-safe), export itself logged | M | not started | | |
-| FR-1.3.3 | Append-only for every role, including service role | M | not started | | |
+| FR-1.3.3 | Append-only for every role, including service role | M | done | `20261130000200_functions.sql` (`audit_logs_block_change`) | `supabase/tests/database.test.sql` |
 | FR-1.3.4 | Empty state "No activity found for these filters." | M | not started | | |
 | **UC-1.4 Manage Reference Codes** |
 | FR-1.4.1 | Categories: add/edit/deactivate; 3-letter format; in-use codes never deleted | M | partial | GET only | |
 | FR-1.4.2 | Purposes: add/edit/deactivate; `[ABC][0-9]` format | M | partial | GET only | |
 | FR-1.4.3 | Required fields per category | M | not started | | |
 | FR-1.4.4 | Classification rules (pattern, target, category, purpose, priority, active); no inactive references | M | partial | GET only | |
-| FR-1.4.5 | 8 categories and 13 purposes seeded | M | not started | | |
+| FR-1.4.5 | 8 categories and 13 purposes seeded | M | done | `20261130000400_seed.sql` (applied to bpdeiggswlzwjqznbkyw) | `supabase/tests/database.test.sql` |
 | **UC-1.5 Configure Shared Drive Connection** |
 | FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | not started | | |
 | FR-1.5.2 | Accept Shared Drive or folder URL/ID, detect mode; poll interval; excluded folders | M | partial | drive-config routes | `tests/drive-config.test.ts` |
@@ -85,7 +85,7 @@ Google integration, no sync, no report generation.
 | **UC-2.2 Register and Code Document** |
 | FR-2.2.1 | Active rules in priority order classify by name or folder path | M | not started | | |
 | FR-2.2.2 | Title from file name, year from creation date (Asia/Manila) | M | not started | | |
-| FR-2.2.3 | Atomic code `[OFFICE]-[CAT]-[PUR]-[YEAR]-[SEQ]`, provisional, max 999 | M | partial | RPC call in `document-registration.service.ts` | `tests/register-document.test.ts` |
+| FR-2.2.3 | Atomic code `[OFFICE]-[CAT]-[PUR]-[YEAR]-[SEQ]`, provisional, max 999 | M | partial | `generate_document_code`, `register_document` | `supabase/tests/database.test.sql`, `supabase/tests/code-concurrency.sh` |
 | FR-2.2.4 | Code written to `appProperties`; failed write flagged and retried next sync | M | not started | | |
 | FR-2.2.5 | Required fields checked on registration | M | not started | | |
 | FR-2.2.6 | Unmatched files go to Needs Classification | M | not started | | |
@@ -145,15 +145,15 @@ Google integration, no sync, no report generation.
 | NFR-PE-05 | Initial scan of 500 files < 10 min | not started | |
 | NFR-PE-06 | 10 concurrent users | not started | |
 | NFR-SE-01 | Only active accounts in the configured domain | partial | |
-| NFR-SE-02 | Permissions enforced in API **and** RLS | partial | API only, no RLS in repo |
+| NFR-SE-02 | Permissions enforced in API **and** RLS | partial | RLS on every table (WP1, pgTAP per role); API side per use case |
 | NFR-SE-03 | Google credentials never reach the browser | not started | |
 | NFR-SE-04 | HTTPS everywhere | not started | Vercel default in production |
-| NFR-SE-05 | Audit log append-only | not started | |
+| NFR-SE-05 | Audit log append-only | done | trigger blocks UPDATE/DELETE/TRUNCATE for every role incl. service_role; pgTAP |
 | NFR-SE-06 | Narrowest Google scopes | not started | |
 | NFR-SE-07 | RA 10173: minimal personal data; only staff/admin export | not started | |
 | NFR-SE-08 | 20-minute session timeout | partial | client only |
 | NFR-RE-01 | Failed sync keeps the old token | not started | |
-| NFR-RE-02 | Codes never duplicated | not started | |
+| NFR-RE-02 | Codes never duplicated | done | unique constraint + atomic upsert; 500 parallel codes, 500 unique (`code-concurrency.sh`) |
 | NFR-RE-03 | Files never deleted or moved | not started | |
 | NFR-RE-04 | Only `appProperties` written to existing Drive files | not started | |
 | NFR-RE-05 | Excluded folders never coded; partial report copies removed | not started | |
@@ -183,3 +183,4 @@ production deployment hardening, final wireframe polish.
 | WP | Branch | Status |
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
+| WP1 Database as code | `feature/db-migrations` | done: 4 migrations pushed to `bpdeiggswlzwjqznbkyw`; 51 pgTAP checks + concurrency test pass locally; types regenerated from the linked project. pgTAP not yet run on the hosted project (CLI requires explicit consent) |

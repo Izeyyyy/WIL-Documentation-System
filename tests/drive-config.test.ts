@@ -1,7 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 
-const existing = { id: 1, shared_drive_id: "old", start_page_token: "tok", last_synced_at: "2026-01-01" };
+const existing = { id: 1, root_id: "old", start_page_token: "tok", last_synced_at: "2026-01-01" };
 const updateCalls: Record<string, unknown>[] = [];
 const auditCalls: Record<string, unknown>[] = [];
 
@@ -28,13 +28,13 @@ test("poll interval is bounded to 5..1440 minutes", () => {
 });
 
 test("changing the shared drive resets sync state and is audited", async () => {
-  await modifyDriveConfig({ shared_drive_id: "new" }, "admin-1");
-  assert.deepEqual(updateCalls.at(-1), { shared_drive_id: "new", start_page_token: null, last_synced_at: null });
+  await modifyDriveConfig({ root_id: "new" }, "admin-1");
+  assert.deepEqual(updateCalls.at(-1), { root_id: "new", start_page_token: null, last_synced_at: null });
   assert.equal(auditCalls.at(-1)?.action, "DRIVE_CONFIG_UPDATED");
   assert.equal(auditCalls.at(-1)?.actorId, "admin-1");
 });
 
 test("other updates keep sync state", async () => {
-  await modifyDriveConfig({ shared_drive_name: "Renamed", shared_drive_id: "old" }, "admin-1");
-  assert.deepEqual(updateCalls.at(-1), { shared_drive_name: "Renamed", shared_drive_id: "old" });
+  await modifyDriveConfig({ root_name: "Renamed", root_id: "old" }, "admin-1");
+  assert.deepEqual(updateCalls.at(-1), { root_name: "Renamed", root_id: "old" });
 });

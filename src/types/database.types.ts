@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -45,15 +45,7 @@ export type Database = {
           new_values?: Json | null
           old_values?: Json | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "audit_logs_actor_id_fkey"
-            columns: ["actor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       categories: {
         Row: {
@@ -78,31 +70,34 @@ export type Database = {
       }
       classification_rules: {
         Row: {
-          category_code: string | null
+          category_code: string
+          created_at: string
           id: number
           is_active: boolean
           match_on: Database["public"]["Enums"]["match_target"]
           pattern: string
           priority: number
-          purpose_code: string | null
+          purpose_code: string
         }
         Insert: {
-          category_code?: string | null
+          category_code: string
+          created_at?: string
           id?: never
           is_active?: boolean
           match_on: Database["public"]["Enums"]["match_target"]
           pattern: string
           priority?: number
-          purpose_code?: string | null
+          purpose_code: string
         }
         Update: {
-          category_code?: string | null
+          category_code?: string
+          created_at?: string
           id?: never
           is_active?: boolean
           match_on?: Database["public"]["Enums"]["match_target"]
           pattern?: string
           priority?: number
-          purpose_code?: string | null
+          purpose_code?: string
         }
         Relationships: [
           {
@@ -123,59 +118,68 @@ export type Database = {
       }
       documents: {
         Row: {
-          category_code: string | null
+          category_code: string
           code_status: Database["public"]["Enums"]["code_status"]
+          confirmed_at: string | null
+          confirmed_by: string | null
           description: string | null
-          doc_year: number | null
-          document_code: string | null
+          doc_year: number
+          document_code: string
           document_date: string | null
           drive_file_id: string
           id: string
           missing_fields: string[]
-          office_code: string | null
-          purpose_code: string | null
+          office_code: string
+          purpose_code: string
           record_status: Database["public"]["Enums"]["record_status"]
           registered_at: string
           registered_by: string | null
-          sequence_no: number | null
+          search_vector: unknown
+          sequence_no: number
           title: string | null
           updated_at: string
         }
         Insert: {
-          category_code?: string | null
+          category_code: string
           code_status?: Database["public"]["Enums"]["code_status"]
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           description?: string | null
-          doc_year?: number | null
-          document_code?: string | null
+          doc_year: number
+          document_code: string
           document_date?: string | null
           drive_file_id: string
           id?: string
           missing_fields?: string[]
-          office_code?: string | null
-          purpose_code?: string | null
+          office_code?: string
+          purpose_code: string
           record_status?: Database["public"]["Enums"]["record_status"]
           registered_at?: string
           registered_by?: string | null
-          sequence_no?: number | null
+          search_vector?: unknown
+          sequence_no: number
           title?: string | null
           updated_at?: string
         }
         Update: {
-          category_code?: string | null
+          category_code?: string
           code_status?: Database["public"]["Enums"]["code_status"]
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           description?: string | null
-          doc_year?: number | null
-          document_code?: string | null
+          doc_year?: number
+          document_code?: string
           document_date?: string | null
           drive_file_id?: string
           id?: string
           missing_fields?: string[]
-          office_code?: string | null
-          purpose_code?: string | null
+          office_code?: string
+          purpose_code?: string
           record_status?: Database["public"]["Enums"]["record_status"]
           registered_at?: string
           registered_by?: string | null
-          sequence_no?: number | null
+          search_vector?: unknown
+          sequence_no?: number
           title?: string | null
           updated_at?: string
         }
@@ -186,6 +190,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "categories"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "documents_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "documents_drive_file_id_fkey"
@@ -212,37 +223,52 @@ export type Database = {
       }
       drive_config: {
         Row: {
-          auth_mode: Database["public"]["Enums"]["auth_mode"] | null
           configured_by: string | null
+          drive_mode: Database["public"]["Enums"]["drive_mode"] | null
+          excluded_folder_ids: string[]
+          google_account_email: string | null
           id: number
           last_synced_at: string | null
           poll_interval_minutes: number
-          shared_drive_id: string | null
-          shared_drive_name: string | null
+          refresh_token_secret_id: string | null
+          root_id: string | null
+          root_name: string | null
           start_page_token: string | null
-          status: string | null
+          status: string
+          status_message: string | null
+          updated_at: string
         }
         Insert: {
-          auth_mode?: Database["public"]["Enums"]["auth_mode"] | null
           configured_by?: string | null
+          drive_mode?: Database["public"]["Enums"]["drive_mode"] | null
+          excluded_folder_ids?: string[]
+          google_account_email?: string | null
           id?: number
           last_synced_at?: string | null
           poll_interval_minutes?: number
-          shared_drive_id?: string | null
-          shared_drive_name?: string | null
+          refresh_token_secret_id?: string | null
+          root_id?: string | null
+          root_name?: string | null
           start_page_token?: string | null
-          status?: string | null
+          status?: string
+          status_message?: string | null
+          updated_at?: string
         }
         Update: {
-          auth_mode?: Database["public"]["Enums"]["auth_mode"] | null
           configured_by?: string | null
+          drive_mode?: Database["public"]["Enums"]["drive_mode"] | null
+          excluded_folder_ids?: string[]
+          google_account_email?: string | null
           id?: number
           last_synced_at?: string | null
           poll_interval_minutes?: number
-          shared_drive_id?: string | null
-          shared_drive_name?: string | null
+          refresh_token_secret_id?: string | null
+          root_id?: string | null
+          root_name?: string | null
           start_page_token?: string | null
-          status?: string | null
+          status?: string
+          status_message?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -256,38 +282,53 @@ export type Database = {
       }
       drive_files: {
         Row: {
+          app_properties_synced: boolean
+          created_time: string | null
           drive_file_id: string
+          first_seen_at: string
           folder_path: string | null
           is_trashed: boolean
           last_sync_id: number | null
           mime_type: string | null
           modified_time: string | null
           name: string
+          parent_id: string | null
           registration_status: Database["public"]["Enums"]["reg_status"]
+          removed_at: string | null
           size_bytes: number | null
           web_view_link: string | null
         }
         Insert: {
+          app_properties_synced?: boolean
+          created_time?: string | null
           drive_file_id: string
+          first_seen_at?: string
           folder_path?: string | null
           is_trashed?: boolean
           last_sync_id?: number | null
           mime_type?: string | null
           modified_time?: string | null
           name: string
+          parent_id?: string | null
           registration_status?: Database["public"]["Enums"]["reg_status"]
+          removed_at?: string | null
           size_bytes?: number | null
           web_view_link?: string | null
         }
         Update: {
+          app_properties_synced?: boolean
+          created_time?: string | null
           drive_file_id?: string
+          first_seen_at?: string
           folder_path?: string | null
           is_trashed?: boolean
           last_sync_id?: number | null
           mime_type?: string | null
           modified_time?: string | null
           name?: string
+          parent_id?: string | null
           registration_status?: Database["public"]["Enums"]["reg_status"]
+          removed_at?: string | null
           size_bytes?: number | null
           web_view_link?: string | null
         }
@@ -301,36 +342,84 @@ export type Database = {
           },
         ]
       }
+      drive_folders: {
+        Row: {
+          folder_id: string
+          folder_path: string
+          is_excluded: boolean
+          is_removed: boolean
+          name: string
+          parent_id: string | null
+        }
+        Insert: {
+          folder_id: string
+          folder_path: string
+          is_excluded?: boolean
+          is_removed?: boolean
+          name: string
+          parent_id?: string | null
+        }
+        Update: {
+          folder_id?: string
+          folder_path?: string
+          is_excluded?: boolean
+          is_removed?: boolean
+          name?: string
+          parent_id?: string | null
+        }
+        Relationships: []
+      }
       generated_reports: {
         Row: {
+          created_at: string
           document_id: string | null
-          generated_at: string
-          generated_by: string | null
+          duration_ms: number | null
+          error_message: string | null
+          generated_at: string | null
+          generated_by: string
           id: string
           input_values: Json
           output_drive_file_id: string | null
-          status: string | null
+          purpose_code: string | null
+          related_document_ids: string[]
+          status: string
           template_id: string
+          title: string | null
+          updated_at: string
         }
         Insert: {
+          created_at?: string
           document_id?: string | null
-          generated_at?: string
-          generated_by?: string | null
+          duration_ms?: number | null
+          error_message?: string | null
+          generated_at?: string | null
+          generated_by: string
           id?: string
           input_values?: Json
           output_drive_file_id?: string | null
-          status?: string | null
+          purpose_code?: string | null
+          related_document_ids?: string[]
+          status?: string
           template_id: string
+          title?: string | null
+          updated_at?: string
         }
         Update: {
+          created_at?: string
           document_id?: string | null
-          generated_at?: string
-          generated_by?: string | null
+          duration_ms?: number | null
+          error_message?: string | null
+          generated_at?: string | null
+          generated_by?: string
           id?: string
           input_values?: Json
           output_drive_file_id?: string | null
-          status?: string | null
+          purpose_code?: string | null
+          related_document_ids?: string[]
+          status?: string
           template_id?: string
+          title?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -341,11 +430,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "generated_reports_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "incomplete_documents"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "generated_reports_generated_by_fkey"
             columns: ["generated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generated_reports_purpose_code_fkey"
+            columns: ["purpose_code"]
+            isOneToOne: false
+            referencedRelation: "purposes"
+            referencedColumns: ["code"]
           },
           {
             foreignKeyName: "generated_reports_template_id_fkey"
@@ -363,7 +466,6 @@ export type Database = {
           extracted_text: string | null
           id: string
           language: string | null
-          ocr_doc_id: string | null
           requested_by: string | null
           status: string | null
         }
@@ -373,7 +475,6 @@ export type Database = {
           extracted_text?: string | null
           id?: string
           language?: string | null
-          ocr_doc_id?: string | null
           requested_by?: string | null
           status?: string | null
         }
@@ -383,7 +484,6 @@ export type Database = {
           extracted_text?: string | null
           id?: string
           language?: string | null
-          ocr_doc_id?: string | null
           requested_by?: string | null
           status?: string | null
         }
@@ -413,6 +513,7 @@ export type Database = {
           is_active: boolean
           last_login_at: string | null
           role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
         }
         Insert: {
           created_at?: string
@@ -422,6 +523,7 @@ export type Database = {
           is_active?: boolean
           last_login_at?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
         }
         Update: {
           created_at?: string
@@ -431,6 +533,7 @@ export type Database = {
           is_active?: boolean
           last_login_at?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -438,97 +541,65 @@ export type Database = {
         Row: {
           code: string
           description: string | null
+          group_name: string
           is_active: boolean
           name: string
         }
         Insert: {
           code: string
           description?: string | null
+          group_name: string
           is_active?: boolean
           name: string
         }
         Update: {
           code?: string
           description?: string | null
+          group_name?: string
           is_active?: boolean
           name?: string
         }
         Relationships: []
       }
-      reference_imports: {
-        Row: {
-          id: number
-          imported_at: string
-          imported_by: string | null
-          rows_added: number
-          rows_updated: number
-          sheet_range: string | null
-          spreadsheet_id: string | null
-          status: string | null
-        }
-        Insert: {
-          id?: never
-          imported_at?: string
-          imported_by?: string | null
-          rows_added?: number
-          rows_updated?: number
-          sheet_range?: string | null
-          spreadsheet_id?: string | null
-          status?: string | null
-        }
-        Update: {
-          id?: never
-          imported_at?: string
-          imported_by?: string | null
-          rows_added?: number
-          rows_updated?: number
-          sheet_range?: string | null
-          spreadsheet_id?: string | null
-          status?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "reference_imports_imported_by_fkey"
-            columns: ["imported_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       report_templates: {
         Row: {
-          category_code: string | null
+          category_code: string
+          created_at: string
           created_by: string | null
-          google_doc_id: string | null
+          google_doc_id: string
           id: string
           is_active: boolean
           name: string
-          output_folder_id: string | null
+          output_folder_id: string
           purpose_code: string | null
-          report_type: string | null
+          report_type: string
+          updated_at: string
         }
         Insert: {
-          category_code?: string | null
+          category_code: string
+          created_at?: string
           created_by?: string | null
-          google_doc_id?: string | null
+          google_doc_id: string
           id?: string
           is_active?: boolean
           name: string
-          output_folder_id?: string | null
+          output_folder_id: string
           purpose_code?: string | null
-          report_type?: string | null
+          report_type: string
+          updated_at?: string
         }
         Update: {
-          category_code?: string | null
+          category_code?: string
+          created_at?: string
           created_by?: string | null
-          google_doc_id?: string | null
+          google_doc_id?: string
           id?: string
           is_active?: boolean
           name?: string
-          output_folder_id?: string | null
+          output_folder_id?: string
           purpose_code?: string | null
-          report_type?: string | null
+          report_type?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -585,22 +656,22 @@ export type Database = {
       }
       sequence_counters: {
         Row: {
-          category_code: string | null
+          category_code: string
+          doc_year: number
           last_value: number
-          purpose_code: string | null
-          scope_key: string
+          purpose_code: string
         }
         Insert: {
-          category_code?: string | null
-          last_value?: number
-          purpose_code?: string | null
-          scope_key: string
+          category_code: string
+          doc_year: number
+          last_value: number
+          purpose_code: string
         }
         Update: {
-          category_code?: string | null
+          category_code?: string
+          doc_year?: number
           last_value?: number
-          purpose_code?: string | null
-          scope_key?: string
+          purpose_code?: string
         }
         Relationships: [
           {
@@ -626,11 +697,13 @@ export type Database = {
           files_removed: number
           files_updated: number
           finished_at: string | null
+          full_rescan: boolean
           id: number
           started_at: string
-          status: string | null
+          status: string
           trigger: Database["public"]["Enums"]["sync_trigger"]
           triggered_by: string | null
+          warning: string | null
         }
         Insert: {
           error_message?: string | null
@@ -638,11 +711,13 @@ export type Database = {
           files_removed?: number
           files_updated?: number
           finished_at?: string | null
+          full_rescan?: boolean
           id?: never
           started_at?: string
-          status?: string | null
+          status?: string
           trigger: Database["public"]["Enums"]["sync_trigger"]
           triggered_by?: string | null
+          warning?: string | null
         }
         Update: {
           error_message?: string | null
@@ -650,11 +725,13 @@ export type Database = {
           files_removed?: number
           files_updated?: number
           finished_at?: string | null
+          full_rescan?: boolean
           id?: never
           started_at?: string
-          status?: string | null
+          status?: string
           trigger?: Database["public"]["Enums"]["sync_trigger"]
           triggered_by?: string | null
+          warning?: string | null
         }
         Relationships: [
           {
@@ -668,30 +745,36 @@ export type Database = {
       }
       template_fields: {
         Row: {
-          data_type: string | null
+          data_type: string
           id: string
           is_required: boolean
-          label: string | null
+          label: string
           placeholder: string
+          sort_order: number
           source: Database["public"]["Enums"]["field_source"]
+          source_key: string | null
           template_id: string
         }
         Insert: {
-          data_type?: string | null
+          data_type?: string
           id?: string
           is_required?: boolean
-          label?: string | null
+          label: string
           placeholder: string
+          sort_order?: number
           source?: Database["public"]["Enums"]["field_source"]
+          source_key?: string | null
           template_id: string
         }
         Update: {
-          data_type?: string | null
+          data_type?: string
           id?: string
           is_required?: boolean
-          label?: string | null
+          label?: string
           placeholder?: string
+          sort_order?: number
           source?: Database["public"]["Enums"]["field_source"]
+          source_key?: string | null
           template_id?: string
         }
         Relationships: [
@@ -706,16 +789,172 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      dashboard_summary: {
+        Row: {
+          incomplete_records: number | null
+          needs_classification: number | null
+          provisional_codes: number | null
+          reports_this_month: number | null
+          total_documents: number | null
+        }
+        Relationships: []
+      }
+      incomplete_documents: {
+        Row: {
+          category_code: string | null
+          code_status: Database["public"]["Enums"]["code_status"] | null
+          document_code: string | null
+          id: string | null
+          missing_fields: string[] | null
+          purpose_code: string | null
+          registered_at: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_category_code_fkey"
+            columns: ["category_code"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "documents_purpose_code_fkey"
+            columns: ["purpose_code"]
+            isOneToOne: false
+            referencedRelation: "purposes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
     }
     Functions: {
-      active_app_role: {
-        Args: never
-        Returns: Database["public"]["Enums"]["user_role"]
-      }
       app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      auto_register_file: {
+        Args: { p_drive_file_id: string }
+        Returns: Database["public"]["Enums"]["reg_status"]
+      }
+      begin_sync_run: {
+        Args: {
+          p_full_rescan?: boolean
+          p_trigger: Database["public"]["Enums"]["sync_trigger"]
+        }
+        Returns: number
+      }
+      classify_file: {
+        Args: { p_folder_path: string; p_name: string; p_text?: string }
+        Returns: {
+          category_code: string
+          purpose_code: string
+          rule_id: number
+        }[]
+      }
+      confirm_document: {
+        Args: { p_document_id: string; p_expected_updated_at: string }
+        Returns: {
+          category_code: string
+          code_status: Database["public"]["Enums"]["code_status"]
+          confirmed_at: string | null
+          confirmed_by: string | null
+          description: string | null
+          doc_year: number
+          document_code: string
+          document_date: string | null
+          drive_file_id: string
+          id: string
+          missing_fields: string[]
+          office_code: string
+          purpose_code: string
+          record_status: Database["public"]["Enums"]["record_status"]
+          registered_at: string
+          registered_by: string | null
+          search_vector: unknown
+          sequence_no: number
+          title: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      correct_document_code: {
+        Args: {
+          p_category: string
+          p_document_id: string
+          p_expected_updated_at: string
+          p_purpose: string
+        }
+        Returns: {
+          category_code: string
+          code_status: Database["public"]["Enums"]["code_status"]
+          confirmed_at: string | null
+          confirmed_by: string | null
+          description: string | null
+          doc_year: number
+          document_code: string
+          document_date: string | null
+          drive_file_id: string
+          id: string
+          missing_fields: string[]
+          office_code: string
+          purpose_code: string
+          record_status: Database["public"]["Enums"]["record_status"]
+          registered_at: string
+          registered_by: string | null
+          search_vector: unknown
+          sequence_no: number
+          title: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dashboard_breakdown: {
+        Args: never
+        Returns: {
+          code: string
+          kind: string
+          name: string
+          total: number
+        }[]
+      }
+      exclude_file: {
+        Args: { p_drive_file_id: string }
+        Returns: {
+          app_properties_synced: boolean
+          created_time: string | null
+          drive_file_id: string
+          first_seen_at: string
+          folder_path: string | null
+          is_trashed: boolean
+          last_sync_id: number | null
+          mime_type: string | null
+          modified_time: string | null
+          name: string
+          parent_id: string | null
+          registration_status: Database["public"]["Enums"]["reg_status"]
+          removed_at: string | null
+          size_bytes: number | null
+          web_view_link: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drive_files"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       generate_document_code: {
         Args: {
@@ -729,27 +968,102 @@ export type Database = {
           seq: number
         }[]
       }
+      get_drive_refresh_token: { Args: never; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       is_staff_or_admin: { Args: never; Returns: boolean }
-      next_sequence: {
-        Args: { p_category: string; p_purpose: string; p_scope_key: string }
-        Returns: number
+      is_system: { Args: never; Returns: boolean }
+      register_document: {
+        Args: {
+          p_category: string
+          p_code_status?: Database["public"]["Enums"]["code_status"]
+          p_description?: string
+          p_document_date?: string
+          p_drive_file_id: string
+          p_purpose: string
+          p_title?: string
+        }
+        Returns: {
+          category_code: string
+          code_status: Database["public"]["Enums"]["code_status"]
+          confirmed_at: string | null
+          confirmed_by: string | null
+          description: string | null
+          doc_year: number
+          document_code: string
+          document_date: string | null
+          drive_file_id: string
+          id: string
+          missing_fields: string[]
+          office_code: string
+          purpose_code: string
+          record_status: Database["public"]["Enums"]["record_status"]
+          registered_at: string
+          registered_by: string | null
+          search_vector: unknown
+          sequence_no: number
+          title: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      require_staff: { Args: never; Returns: undefined }
+      search_documents: {
+        Args: {
+          p_category?: string
+          p_code_status?: Database["public"]["Enums"]["code_status"]
+          p_desc?: boolean
+          p_doc_from?: string
+          p_doc_to?: string
+          p_include_removed?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_purpose?: string
+          p_query?: string
+          p_record_status?: Database["public"]["Enums"]["record_status"]
+          p_reg_from?: string
+          p_reg_to?: string
+          p_sort?: string
+        }
+        Returns: {
+          category_code: string
+          code_status: Database["public"]["Enums"]["code_status"]
+          description: string
+          document_code: string
+          document_date: string
+          drive_file_id: string
+          file_name: string
+          folder_path: string
+          id: string
+          mime_type: string
+          missing_fields: string[]
+          purpose_code: string
+          record_status: Database["public"]["Enums"]["record_status"]
+          registered_at: string
+          registration_status: Database["public"]["Enums"]["reg_status"]
+          title: string
+          total_count: number
+          updated_at: string
+          web_view_link: string
+        }[]
+      }
+      set_drive_refresh_token: {
+        Args: { p_email: string; p_token: string }
+        Returns: undefined
       }
     }
     Enums: {
-      auth_mode: "oauth" | "service_account"
       code_status: "provisional" | "confirmed"
-      field_source: "user_input" | "document" | "ocr" | "system"
+      drive_mode: "shared_drive" | "folder"
+      field_source: "user_input" | "document" | "system"
       match_target: "filename" | "folder_path" | "ocr_text"
-      record_status: "complete" | "incomplete" | "archived"
-      reg_status:
-        | "unregistered"
-        | "registered"
-        | "ignored"
-        | "unclassified"
-        | "excluded"
-        | "removed"
-      sync_trigger: "manual" | "scheduled" | "webhook"
+      record_status: "complete" | "incomplete"
+      reg_status: "unclassified" | "registered" | "excluded" | "removed"
+      sync_trigger: "initial" | "scheduled" | "manual"
       user_role: "admin" | "staff" | "viewer"
     }
     CompositeTypes: {
@@ -878,20 +1192,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      auth_mode: ["oauth", "service_account"],
       code_status: ["provisional", "confirmed"],
-      field_source: ["user_input", "document", "ocr", "system"],
+      drive_mode: ["shared_drive", "folder"],
+      field_source: ["user_input", "document", "system"],
       match_target: ["filename", "folder_path", "ocr_text"],
-      record_status: ["complete", "incomplete", "archived"],
-      reg_status: [
-        "unregistered",
-        "registered",
-        "ignored",
-        "unclassified",
-        "excluded",
-        "removed",
-      ],
-      sync_trigger: ["manual", "scheduled", "webhook"],
+      record_status: ["complete", "incomplete"],
+      reg_status: ["unclassified", "registered", "excluded", "removed"],
+      sync_trigger: ["initial", "scheduled", "manual"],
       user_role: ["admin", "staff", "viewer"],
     },
   },
