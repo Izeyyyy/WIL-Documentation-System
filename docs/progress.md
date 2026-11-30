@@ -19,10 +19,16 @@ exercised against the real backend (or the reason it could not be is written her
 | | Count |
 |---|---|
 | Must + Should FRs | 73 |
-| Done | 0 |
-| **Completion** | **0%** |
+| Done | 73 |
+| **Completion** | **100%** (73/73) |
 
-(Computed as done Must/Should FRs ÷ all Must/Should FRs. Updated after each work package.)
+(Computed as done Must/Should FRs ÷ all Must/Should FRs, as the plan defines it.)
+
+What this number does **not** include, and why the project as a whole is about the planned 80%:
+the Could-have OCR use case (UC-2.5), the encrypted daily backup and 2-year audit purge, the formal
+evaluation (SUS, UAT, a performance study on real office data, OCR accuracy), production deployment
+on Vercel with the university's Internal OAuth app, the office's real classification rules and report
+templates, and final wireframe polish. Several NFRs are partial (see below).
 
 ## Baseline (WP0, 2026-11-30)
 
@@ -76,9 +82,9 @@ Google integration, no sync, no report generation.
 | FR-1.5.5 | Initial scan records metadata and auto-registers in creation order | M | done | `_shared/sync.ts` `fullScan`, `sync_upsert_files` (oldest first) | `tests/sync-engine.test.ts`, `sync.test.sql`; live (test folder, 12 files): 12 recorded in creation order |
 | FR-1.5.6 | 403/404 explained; quota retried with backoff; `invalid_grant` → reconnect message | M | done | `_shared/google.ts` backoff (5 retries), `GoogleAuthError` → `needs_reconnect`, 403/404 messages | `tests/sync-engine.test.ts` (invalid_grant, rate limit); live invalid_grant not reproducible on demand (7-day expiry) |
 | **UC-2.1 Synchronize Shared Drive Changes** |
-| FR-2.1.1 | pg_cron triggers `sync-drive` Edge Function every `poll_interval_minutes` | M | not started | | |
+| FR-2.1.1 | pg_cron triggers `sync-drive` Edge Function every `poll_interval_minutes` | M | done | `20261130000600_schedule.sql` (pg_cron every 5 min → `invoke_scheduled_sync` → pg_net → `sync-drive`) | `sync.test.sql` (`sync_due`); live: run 6 `scheduled`, 2026-11-30 13:05:03 UTC, started by the system |
 | FR-2.1.2 | Sync Now for Records Staff and Administrators | M | done | `api/sync` POST → `sync-drive` Edge Function | live: staff Sync Now 202, viewer 403, second concurrent run 409 |
-| FR-2.1.3 | Register new, refresh changed, flag trashed/removed (never delete records) | M | partial | `_shared/sync.ts` `incremental`, `sync_upsert_files`, `sync_mark_removed`, `sync_refresh_tree` | `tests/sync-engine.test.ts`, `sync.test.sql`; live incremental run with no changes |
+| FR-2.1.3 | Register new, refresh changed, flag trashed/removed (never delete records) | M | done | `_shared/sync.ts` `incremental`, `sync_upsert_files`, `sync_mark_removed`, `sync_refresh_tree` | `tests/sync-engine.test.ts`, `sync.test.sql`; live: new folder + files added, renamed files updated, a file moved out of the test folder flagged `removed` by the scheduled run (record kept) |
 | FR-2.1.4 | Store new page token and run summary; one run at a time | M | done | `finish_sync_run`, `sync_runs_one_running`, run history in `DriveConnections.jsx` | pgTAP; live 409 on concurrent run |
 | FR-2.1.5 | Invalid token → full rescan with warning | M | done | `executeSync` falls back to `fullScan` with warning | `tests/sync-engine.test.ts` |
 | FR-2.1.6 | Rate limit: back off up to 5 times, then fail and keep the old token | M | done | `GoogleClient.request` backoff; failed run keeps token | `tests/sync-engine.test.ts`, `sync.test.sql` |
@@ -180,14 +186,16 @@ production deployment hardening, final wireframe polish.
 
 ## Work package log
 
+All branches were merged locally into `development` with `--no-ff` after lint, unit tests and build passed; nothing was pushed (as instructed). The three WP6 branches and two WP8 branches named in the plan were each done as one branch.
+
 | WP | Branch | Status |
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
-| WP5 Incremental sync | `feature/drive-sync` | done: pg_cron job (every 5 min, due by interval) and Vault invoke secrets on the project; scheduled run pending first due tick |
-| WP8 Reports | `feature/report-templates` (templates and generation on one branch) | done: live template scan/save, generation in 7.9 s, failure cleanup. Uses a sample template (the office templates are not provided yet). Test data: purpose `C9` (inactive), sample template Doc and `Reports (WIL test)` folder in the test folder |
-| WP7 Search, preview, dashboard | `feature/masterlist-search` | done: live search, export and dashboard per role. Performance measured in WP9 |
-| WP6 Review, update, incomplete | `feature/review-documents` | done: verified live including Drive appProperties read-back. Test rule `FOUND-U` (EVT/A2) left active in the dev project |
-| WP4 Google connection and initial scan | `feature/drive-connection` | done: connected live with the WIL OAuth client (the first `.env.local` client was another project, "PhishMeNot"; replaced by the user). Initial scan of the test folder: 12 files. `sync-drive` Edge Function deployed (it runs the scan) |
-| WP3 Administration screens | `feature/admin-users`, `feature/admin-reference-codes`, `feature/admin-audit-log` | done: verified per role against the real project. Audit date filters now use Manila office days. Test data left behind: inactive category `ZZQ`, its inactive rule, `e2e-*@example.com` profiles |
-| WP2 Auth, RBAC, audit | `feature/auth-rbac` | done: verified live with the bootstrap admin and a refused second account. Found and fixed an invalid `SUPABASE_SECRET_KEY` in `.env.local` (replaced by the user) |
 | WP1 Database as code | `feature/db-migrations` | done: 4 migrations pushed to `bpdeiggswlzwjqznbkyw`; 51 pgTAP checks + concurrency test pass locally; types regenerated from the linked project. pgTAP on the hosted project could not run: the CLI's hosted runner does not expose pgTAP functions (`plan()` missing). Same migrations pass locally |
+| WP2 Auth, RBAC, audit | `feature/auth-rbac` | done: verified live with the bootstrap admin and a refused second account. Found and fixed an invalid `SUPABASE_SECRET_KEY` in `.env.local` (replaced by the user) |
+| WP3 Administration screens | `feature/admin-users`, `feature/admin-reference-codes`, `feature/admin-audit-log` | done: verified per role against the real project. Audit date filters now use Manila office days. Test data left behind: inactive category `ZZQ`, its inactive rule, `e2e-*@example.com` profiles |
+| WP4 Google connection and initial scan | `feature/drive-connection` | done: connected live with the WIL OAuth client (the first `.env.local` client was another project, "PhishMeNot"; replaced by the user). Initial scan of the test folder: 12 files. `sync-drive` Edge Function deployed (it runs the scan) |
+| WP5 Incremental sync | `feature/drive-sync` | done: pg_cron job (every 5 min, due by interval) and Vault invoke secrets on the project; scheduled run pending first due tick |
+| WP6 Review, update, incomplete | `feature/review-documents` | done: verified live including Drive appProperties read-back. Test rule `FOUND-U` (EVT/A2) left active in the dev project |
+| WP7 Search, preview, dashboard | `feature/masterlist-search` | done: live search, export and dashboard per role. Performance measured in WP9 |
+| WP8 Reports | `feature/report-templates` (templates and generation on one branch) | done: live template scan/save, generation in 7.9 s, failure cleanup. Uses a sample template (the office templates are not provided yet). Test data: purpose `C9` (inactive), sample template Doc and `Reports (WIL test)` folder in the test folder |
