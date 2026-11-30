@@ -102,21 +102,21 @@ Google integration, no sync, no report generation.
 | FR-2.4.2 | Fix opens the edit form | S | done | Fix → `DocumentDetail` Edit tab | live (`scripts/dev-session.mjs`, test folder): fix cleared it |
 | FR-2.4.3 | Empty state "All registered records are complete." | S | done | `AllCompleteBanner` when the list is empty and unfiltered | live (`scripts/dev-session.mjs`, test folder): 0 records |
 | **UC-3.1 Search and Filter** |
-| FR-3.1.1 | Search by exact/prefix code, title, description (tsvector + btree) | M | not started | | |
-| FR-3.1.2 | Filter by category, purpose, document date, registration date, status | M | not started | | |
-| FR-3.1.3 | 25 per page, sortable | M | partial | `GET /api/documents` paging only | |
-| FR-3.1.4 | CSV export for Records Staff and Administrators only | M | not started | | |
+| FR-3.1.1 | Search by exact/prefix code, title, description (tsvector + btree) | M | done | `search_documents` (code prefix via `text_pattern_ops`, tsvector word prefix), `search.service.ts`, `MasterList.jsx`, top-bar search | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): `wil-adm` → 2 codes, `sprin` → title/description matches |
+| FR-3.1.2 | Filter by category, purpose, document date, registration date, status | M | done | `searchSchema` filters → `search_documents` | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): category filter, reversed range 400 |
+| FR-3.1.3 | 25 per page, sortable | M | done | 25 per page, sortable headers | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`) |
+| FR-3.1.4 | CSV export for Records Staff and Administrators only | M | done | `api/documents/export` (staff/admin, audited `DOCUMENTS_EXPORTED`, formula-safe) | live (`scripts/dev-session.mjs`): viewer 403, staff CSV |
 | FR-3.1.5 | Results < 2 s for 5,000 documents | M | not started | | |
 | **UC-3.2 Preview and Open Document** |
-| FR-3.2.1 | Detail page with code, metadata, status | M | partial | `GET /api/documents/[id]` | |
-| FR-3.2.2 | Drive preview iframe and "Open in Google Drive" link | M | not started | | |
-| FR-3.2.3 | Removed badge; fallback when the user's account cannot see the file | M | not started | | |
+| FR-3.2.1 | Detail page with code, metadata, status | M | done | `api/documents/[id]`, `DocumentDetail.jsx` Details tab | live (`scripts/dev-session.mjs`) |
+| FR-3.2.2 | Drive preview iframe and "Open in Google Drive" link | M | done | Drive `/preview` iframe and Open in Google Drive link | rendered (visual check in WP9) |
+| FR-3.2.3 | Removed badge; fallback when the user's account cannot see the file | M | done | Removed badge; fallback text when the viewer's Google account lacks access | rendered (visual check in WP9) |
 | **UC-3.3 View Dashboard** (Should) |
-| FR-3.3.1 | KPI cards (total, needs classification, provisional, incomplete, reports this month), live | S | not started | | |
-| FR-3.3.2 | Bar charts by category and purpose | S | partial | UI only | |
-| FR-3.3.3 | Recent reports and sync status card | S | not started | | |
-| FR-3.3.4 | Every element links to a filtered masterlist | S | not started | | |
-| FR-3.3.5 | Viewers see no review counts and no Sync Now | S | not started | | |
+| FR-3.3.1 | KPI cards (total, needs classification, provisional, incomplete, reports this month), live | S | done | `dashboard_summary` view, `dashboard.service.ts`, `StatCards` | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): staff 4/8/1/0/0 |
+| FR-3.3.2 | Bar charts by category and purpose | S | done | `dashboard_breakdown` RPC, CSS bar charts | live (`scripts/dev-session.mjs`) |
+| FR-3.3.3 | Recent reports and sync status card | S | done | Recent reports list and sync status card | live (`scripts/dev-session.mjs`) (no reports yet; filled after WP8) |
+| FR-3.3.4 | Every element links to a filtered masterlist | S | done | cards and bars navigate to filtered Masterlist / Review / Incomplete | UI wiring (visual check in WP9) |
+| FR-3.3.5 | Viewers see no review counts and no Sync Now | S | done | server returns null review counts for viewers; Sync Now hidden; API refuses viewer sync | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): viewer stats null, viewer Sync Now 403 |
 | **UC-4.1 Manage Report Templates** |
 | FR-4.1.1 | Register a Google Doc; detect `{{placeholder}}` via `documents.get` | M | not started | | |
 | FR-4.1.2 | Each placeholder: label, source, data type, required | M | not started | | |
@@ -184,6 +184,7 @@ production deployment hardening, final wireframe polish.
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
 | WP5 Incremental sync | `feature/drive-sync` | done: pg_cron job (every 5 min, due by interval) and Vault invoke secrets on the project; scheduled run pending first due tick |
+| WP7 Search, preview, dashboard | `feature/masterlist-search` | done: live search, export and dashboard per role. Performance measured in WP9 |
 | WP6 Review, update, incomplete | `feature/review-documents` | done: verified live including Drive appProperties read-back. Test rule `FOUND-U` (EVT/A2) left active in the dev project |
 | WP4 Google connection and initial scan | `feature/drive-connection` | done: connected live with the WIL OAuth client (the first `.env.local` client was another project, "PhishMeNot"; replaced by the user). Initial scan of the test folder: 12 files. `sync-drive` Edge Function deployed (it runs the scan) |
 | WP3 Administration screens | `feature/admin-users`, `feature/admin-reference-codes`, `feature/admin-audit-log` | done: verified per role against the real project. Audit date filters now use Manila office days. Test data left behind: inactive category `ZZQ`, its inactive rule, `e2e-*@example.com` profiles |

@@ -8,7 +8,7 @@ export default function AppShell({ role, user, active, section, page, onNavigate
     <div className={shell.shell}>
       <Sidebar role={role} active={active} user={user} onNavigate={onNavigate} />
       <div className={shell.main}>
-        <TopBar section={section} page={page} user={user} />
+        <TopBar section={section} page={page} user={user} onSearch={(q) => onNavigate?.("masterlist", { q })} />
         <main className={shell.content}>{children}</main>
       </div>
     </div>

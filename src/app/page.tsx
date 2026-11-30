@@ -115,5 +115,6 @@ export default function Home() {
   const Module = MODULES[page];
   const user = { name: me.full_name || me.email, roleLabel: ROLE_LABELS[role] };
 
-  return <Module key={page} role={role} user={user} me={me} params={view.params} onNavigate={navigate} />;
+  // Keyed on params too, so a new search or filter link re-initialises the page.
+  return <Module key={`${page}:${JSON.stringify(view.params)}`} role={role} user={user} me={me} params={view.params} onNavigate={navigate} />;
 }
