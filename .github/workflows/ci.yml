@@ -16,6 +16,7 @@ jobs:
           node-version: 22.22.2
           cache: npm
       - run: npm ci
+      - run: '! git grep -n "SKIP_LOGIN" -- src'
       - run: npm run lint
       - run: npm test
       - run: npm run build
