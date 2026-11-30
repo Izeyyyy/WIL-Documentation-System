@@ -1,77 +1,72 @@
 "use client";
 
-import Link from "next/link";
 import Icon from "./Icons";
 import styles from "@/Assets/css/DashboardWidgets.module.css";
 
+// Every number and bar is a button that opens a filtered list (UC-3.3).
+const clickable = { cursor: "pointer", background: "none", border: 0, padding: 0, font: "inherit", textAlign: "left", width: "100%" };
+
 /* ---------------- Page header ---------------- */
 
-export function PageHeader({ title = "Dashboard", subtitle = "Your workspace, at a glance." }) {
+export function PageHeader({ title = "Dashboard", subtitle = "Your workspace, at a glance.", onGenerate }) {
   return (
     <div className={styles.pageHeader}>
       <div>
         <h1 className={styles.pageTitle}>{title}</h1>
         <p className={styles.pageSubtitle}>{subtitle}</p>
       </div>
-      <Link href="/dashboard/generate-report" className={styles.primaryBtn}>
-        <Icon name="download" size={14} />
-        Generate Report
-      </Link>
+      {onGenerate && (
+        <button type="button" className={styles.primaryBtn} onClick={onGenerate}>
+          <Icon name="download" size={14} />
+          Generate Report
+        </button>
+      )}
     </div>
   );
 }
 
 /* ---------------- Stat cards ---------------- */
 
-// The four cards from the design. Pass `stats` to fill them in, in this order:
-// [{ value, delta, note }, ...]
-const STAT_LABELS = ["Total documents", "Pending approvals", "Shared with you", "Storage used"];
-
+/** stats: [{ label, value, note, onClick }] — cards with value null are not shown. */
 export function StatCards({ stats = [] }) {
   return (
-    <div className={styles.statGrid}>
-      {STAT_LABELS.map((label, index) => {
-        const stat = stats[index] || {};
-        return (
-          <section key={label} className={styles.card + " " + styles.statCard}>
-            <p className={styles.statLabel}>{label}</p>
-            <p className={styles.statValue}>{stat.value ?? "—"}</p>
-            <p className={styles.statFoot}>
-              {stat.delta ? <strong>{stat.delta}</strong> : null}
-              {stat.note ? <span>{stat.note}</span> : null}
-            </p>
-          </section>
-        );
-      })}
+    <div className={styles.statGrid} style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+      {stats.map((stat) => (
+        <button key={stat.label} type="button" className={styles.card + " " + styles.statCard} style={clickable} onClick={stat.onClick}>
+          <p className={styles.statLabel}>{stat.label}</p>
+          <p className={styles.statValue}>{stat.value ?? "—"}</p>
+          {stat.note && <p className={styles.statFoot}><span>{stat.note}</span></p>}
+        </button>
+      ))}
     </div>
   );
 }
 
-/* ---------------- Charts ---------------- */
+/* ---------------- Charts (simple CSS bars) ---------------- */
 
-function EmptyState({ children = "No data yet" }) {
+function EmptyState({ children = "No documents yet" }) {
   return <p className={styles.empty}>{children}</p>;
 }
 
-// items: [{ label, value }]
-export function CategoryChart({ title = "Documents by Category", items = [] }) {
+/** items: [{ label, title, value }] */
+export function CategoryChart({ title = "Documents by category", items = [], onSelect }) {
   const max = Math.max(0, ...items.map((item) => item.value));
-
   return (
     <section className={styles.card + " " + styles.chartCard}>
       <h2 className={styles.cardTitle}>{title}</h2>
-      {items.length === 0 || max === 0 ? (
+      {max === 0 ? (
         <EmptyState />
       ) : (
         <div className={styles.columns}>
           {items.map((item) => (
-            <div key={item.label} className={styles.column}>
+            <button key={item.label} type="button" className={styles.column} style={clickable}
+              title={`${item.title}: ${item.value}`} aria-label={`${item.title}: ${item.value} documents`} onClick={() => onSelect?.(item.label)}>
               <span className={styles.columnValue}>{item.value}</span>
               <div className={styles.columnTrack}>
                 <div className={styles.columnBar} style={{ height: `${(item.value / max) * 100}%` }} />
               </div>
               <span className={styles.columnLabel}>{item.label}</span>
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -79,24 +74,25 @@ export function CategoryChart({ title = "Documents by Category", items = [] }) {
   );
 }
 
-// items: [{ label, value }]
-export function PurposeChart({ title = "Documents by purpose", items = [] }) {
+/** items: [{ label, title, value }] */
+export function PurposeChart({ title = "Documents by purpose", items = [], onSelect }) {
   const max = Math.max(0, ...items.map((item) => item.value));
-
   return (
     <section className={styles.card + " " + styles.chartCard}>
       <h2 className={styles.cardTitle}>{title}</h2>
-      {items.length === 0 || max === 0 ? (
+      {max === 0 ? (
         <EmptyState />
       ) : (
         <ul className={styles.bars}>
           {items.map((item) => (
-            <li key={item.label} className={styles.barRow}>
-              <span className={styles.barLabel}>{item.label}</span>
-              <div className={styles.barTrack}>
-                <div className={styles.barFill} style={{ width: `${(item.value / max) * 100}%` }} />
-              </div>
-              <span className={styles.barValue}>{item.value}</span>
+            <li key={item.label}>
+              <button type="button" className={styles.barRow} style={clickable} title={item.title} onClick={() => onSelect?.(item.label)}>
+                <span className={styles.barLabel}>{item.label}</span>
+                <div className={styles.barTrack}>
+                  <div className={styles.barFill} style={{ width: `${(item.value / max) * 100}%` }} />
+                </div>
+                <span className={styles.barValue}>{item.value}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -107,134 +103,67 @@ export function PurposeChart({ title = "Documents by purpose", items = [] }) {
 
 /* ---------------- Sync status ---------------- */
 
-// sync: { status, lastSync, changes, removed, nextSync }   (all optional)
-export function SyncStatus({ sync = {}, onSyncNow }) {
+/** sync: { status, lastSync, changes, removed, nextSync }. onSyncNow omitted = no button (viewers). */
+export function SyncStatus({ sync = {}, onSyncNow, busy, onOpen }) {
   const rows = [
-    { label: "Last Sync", value: sync.lastSync },
+    { label: "Last sync", value: sync.lastSync },
     { label: "Changes", value: sync.changes },
-    { label: "Removed from Device", value: sync.removed, big: true },
-    { label: "Next Sync", value: sync.nextSync },
+    { label: "Removed from Drive", value: sync.removed, big: true },
+    { label: "Next sync", value: sync.nextSync },
   ];
-
   return (
     <section className={styles.card + " " + styles.syncCard}>
       <div className={styles.syncHead}>
-        <h2 className={styles.syncTitle}>Sync Status</h2>
+        <h2 className={styles.syncTitle}>Sync status</h2>
         {sync.status ? <span className={styles.syncPill}>{sync.status}</span> : null}
       </div>
-
       <dl className={styles.syncList}>
         {rows.map((row) => (
           <div key={row.label} className={styles.syncRow}>
             <dt>{row.label}</dt>
-            <dd className={row.big ? styles.syncBig : undefined}>{row.value ?? "—"}</dd>
+            <dd className={row.big ? styles.syncBig : undefined}>
+              {row.big && onOpen && row.value ? <button type="button" style={clickable} onClick={onOpen}>{row.value}</button> : row.value ?? "—"}
+            </dd>
           </div>
         ))}
       </dl>
-
-      <button type="button" className={styles.syncBtn} onClick={onSyncNow}>
-        <Icon name="refresh" size={20} />
-        Sync Now
-      </button>
+      {sync.message && <p className={styles.empty}>{sync.message}</p>}
+      {onSyncNow && (
+        <button type="button" className={styles.syncBtn} onClick={onSyncNow} disabled={busy}>
+          <Icon name="refresh" size={20} />
+          {busy ? "Syncing…" : "Sync Now"}
+        </button>
+      )}
     </section>
   );
 }
 
-/* ---------------- Tables ---------------- */
+/* ---------------- Recent reports ---------------- */
 
-const FILE_TONES = {
-  PDF: styles.filePdf,
-  DOC: styles.fileDoc,
-  XLS: styles.fileXls,
-};
-
-const DOC_STATUS_TONES = {
-  approved: styles.chipApproved,
-  "in review": styles.chipReview,
-  draft: styles.chipDraft,
-};
-
-// rows: [{ name, location, type, category, purpose, status }]
-export function RecentDocuments({ rows = [] }) {
+/** rows: [{ id, code, title, template, date, onOpen }] */
+export function RecentReports({ rows = [] }) {
   return (
     <section className={styles.card + " " + styles.tableCard}>
       <div className={styles.tableHead}>
-        <h2 className={styles.cardTitle}>Recent documents</h2>
-        <Link href="/dashboard/masterlist" className={styles.viewAll}>
-          View all <span aria-hidden="true">→</span>
-        </Link>
+        <h2 className={styles.cardTitle}>Recent reports</h2>
       </div>
-
       <div className={styles.scroll}>
         <div className={`${styles.docRow} ${styles.docHeader}`}>
-          <span>Name</span>
-          <span>Category</span>
-          <span>Purpose</span>
-          <span>Status</span>
-        </div>
-
-        {rows.length === 0 ? (
-          <p className={styles.emptyRow}>No documents yet</p>
-        ) : (
-          rows.map((row, index) => (
-            <div key={row.id ?? index} className={`${styles.docRow} ${styles.docBody}`}>
-              <div className={styles.docName}>
-                <span className={`${styles.fileBadge} ${FILE_TONES[row.type] || ""}`}>{row.type}</span>
-                <div>
-                  <p className={styles.docTitle}>{row.name}</p>
-                  <p className={styles.docSub}>{row.location}</p>
-                </div>
-              </div>
-              <span className={styles.cellText}>{row.category}</span>
-              <span className={styles.cellText}>{row.purpose}</span>
-              <span>
-                <span className={`${styles.chip} ${DOC_STATUS_TONES[String(row.status).toLowerCase()] || ""}`}>
-                  {row.status}
-                </span>
-              </span>
-            </div>
-          ))
-        )}
-      </div>
-    </section>
-  );
-}
-
-const CODE_STATUS_TONES = {
-  provisional: styles.chipProvisional,
-  confirmed: styles.chipConfirmed,
-};
-
-// rows: [{ code, title, category, purpose, date, codeStatus }]
-export function RecordsTable({ rows = [] }) {
-  return (
-    <section className={styles.recordsCard}>
-      <div className={styles.scroll}>
-        <div className={`${styles.recRow} ${styles.recHeader}`}>
+          <span>Report</span>
           <span>Code</span>
-          <span>Title</span>
-          <span>Category</span>
-          <span>Purpose</span>
-          <span>Document Date</span>
-          <span>Code status</span>
+          <span>Template</span>
+          <span>Generated</span>
         </div>
-
         {rows.length === 0 ? (
-          <p className={styles.emptyRow}>No records yet</p>
+          <p className={styles.emptyRow}>No reports generated yet</p>
         ) : (
-          rows.map((row, index) => (
-            <div key={row.code ?? index} className={`${styles.recRow} ${styles.recBody}`}>
-              <span className={styles.recCode}>{row.code}</span>
-              <span>{row.title}</span>
-              <span>{row.category}</span>
-              <span>{row.purpose}</span>
-              <span>{row.date}</span>
-              <span>
-                <span className={`${styles.chip} ${CODE_STATUS_TONES[String(row.codeStatus).toLowerCase()] || ""}`}>
-                  {row.codeStatus}
-                </span>
-              </span>
-            </div>
+          rows.map((row) => (
+            <button key={row.id} type="button" className={`${styles.docRow} ${styles.docBody}`} style={clickable} onClick={row.onOpen} disabled={!row.onOpen}>
+              <span className={styles.docTitle}>{row.title}</span>
+              <span className={styles.cellText}>{row.code}</span>
+              <span className={styles.cellText}>{row.template}</span>
+              <span className={styles.cellText}>{row.date}</span>
+            </button>
           ))
         )}
       </div>
