@@ -695,6 +695,7 @@ export type Database = {
           error_message: string | null
           files_added: number
           files_removed: number
+          files_seen: number
           files_updated: number
           finished_at: string | null
           full_rescan: boolean
@@ -709,6 +710,7 @@ export type Database = {
           error_message?: string | null
           files_added?: number
           files_removed?: number
+          files_seen?: number
           files_updated?: number
           finished_at?: string | null
           full_rescan?: boolean
@@ -723,6 +725,7 @@ export type Database = {
           error_message?: string | null
           files_added?: number
           files_removed?: number
+          files_seen?: number
           files_updated?: number
           finished_at?: string | null
           full_rescan?: boolean
@@ -956,6 +959,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      finish_sync_run: {
+        Args: {
+          p_error: string
+          p_run_id: number
+          p_succeeded: boolean
+          p_token: string
+          p_warning: string
+        }
+        Returns: undefined
+      }
       generate_document_code: {
         Args: {
           p_category: string
@@ -972,6 +985,21 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_staff_or_admin: { Args: never; Returns: boolean }
       is_system: { Args: never; Returns: boolean }
+      mark_app_properties_written: {
+        Args: { p_drive_file_id: string }
+        Returns: undefined
+      }
+      mark_drive_needs_reconnect: {
+        Args: { p_message: string }
+        Returns: undefined
+      }
+      pending_app_properties: {
+        Args: { p_limit: number }
+        Returns: {
+          document_code: string
+          drive_file_id: string
+        }[]
+      }
       register_document: {
         Args: {
           p_category: string
@@ -1012,6 +1040,7 @@ export type Database = {
         }
       }
       require_staff: { Args: never; Returns: undefined }
+      require_system: { Args: never; Returns: undefined }
       search_documents: {
         Args: {
           p_category?: string
@@ -1055,6 +1084,36 @@ export type Database = {
         Args: { p_email: string; p_token: string }
         Returns: undefined
       }
+      sync_mark_missing: {
+        Args: { p_run_id: number; p_seen: string[] }
+        Returns: number
+      }
+      sync_mark_removed: {
+        Args: { p_ids: string[]; p_run_id: number }
+        Returns: number
+      }
+      sync_progress: {
+        Args: {
+          p_added: number
+          p_removed: number
+          p_run_id: number
+          p_seen: number
+          p_updated: number
+        }
+        Returns: undefined
+      }
+      sync_refresh_tree: { Args: { p_run_id: number }; Returns: number }
+      sync_replace_folders: { Args: { p_seen: string[] }; Returns: undefined }
+      sync_upsert_files: {
+        Args: { p_files: Json; p_run_id: number }
+        Returns: {
+          added: number
+          registered: number
+          removed: number
+          updated: number
+        }[]
+      }
+      sync_upsert_folders: { Args: { p_folders: Json }; Returns: undefined }
     }
     Enums: {
       code_status: "provisional" | "confirmed"

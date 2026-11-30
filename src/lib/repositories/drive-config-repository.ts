@@ -1,99 +1,24 @@
-
 import { createRepositoryClient } from "./base-repository";
 import { ApiError } from "@/lib/utils/api-error";
+import { fromDbError } from "@/lib/utils/db-error";
+import type { Database } from "@/types/database.types";
 import type { DriveConfig } from "@/types/drive-config";
 
-export type CreateDriveConfigData = Pick<
-  DriveConfig,
-  | "root_id"
-  | "root_name"
-  | "drive_mode"
-  | "configured_by"
->;
+export type UpdateDriveConfigData = Database["public"]["Tables"]["drive_config"]["Update"];
 
-export type UpdateDriveConfigData = Partial<
-  Pick<
-    DriveConfig,
-    | "root_id"
-    | "root_name"
-    | "drive_mode"
-    | "poll_interval_minutes"
-    | "start_page_token"
-    | "last_synced_at"
-  >
->;
-
+// The single drive_config row (id = 1) is created by the seed migration.
 export async function getDriveConfig(): Promise<DriveConfig | null> {
   const supabase = await createRepositoryClient();
-
-  const { data, error } = await supabase
-    .from("drive_config")
-    .select("*")
-    .eq("id", 1)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Drive configuration retrieval failed:", error);
-
-    throw new ApiError(
-      "Failed to retrieve drive configuration.",
-      500
-    );
-  }
-
-  return data as DriveConfig | null;
+  const { data, error } = await supabase.from("drive_config").select("*").eq("id", 1).maybeSingle();
+  if (error) throw fromDbError(error, "Failed to retrieve drive configuration.");
+  return data;
 }
 
-export async function createDriveConfig(
-  configData: CreateDriveConfigData
-): Promise<DriveConfig> {
+/** Runs with the Administrator's session: RLS allows only Administrators, the trigger audits it. */
+export async function updateDriveConfig(configData: UpdateDriveConfigData): Promise<DriveConfig> {
   const supabase = await createRepositoryClient();
-
-  const { data, error } = await supabase
-    .from("drive_config")
-    .insert(configData)
-    .select("*")
-    .single();
-
-  if (error || !data) {
-  console.error("Drive configuration creation failed:", error);
-
-  if (error?.code === "23505") {
-    throw new ApiError(
-      "Drive configuration already exists.",
-      409
-    );
-  }
-
-  throw new ApiError(
-    "Failed to create drive configuration.",
-    500
-  );
-}
-
-  return data as DriveConfig;
-}
-
-export async function updateDriveConfig(
-  configData: UpdateDriveConfigData
-): Promise<DriveConfig> {
-  const supabase = await createRepositoryClient();
-
-  const { data, error } = await supabase
-    .from("drive_config")
-    .update(configData)
-    .eq("id", 1)
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    console.error("Drive configuration update failed:", error);
-
-    throw new ApiError(
-      "Failed to update drive configuration.",
-      500
-    );
-  }
-
-  return data as DriveConfig;
+  const { data, error } = await supabase.from("drive_config").update(configData).eq("id", 1).select("*").maybeSingle();
+  if (error) throw fromDbError(error, "Failed to update drive configuration.");
+  if (!data) throw new ApiError("Only an Administrator can change the Drive connection.", 403);
+  return data;
 }

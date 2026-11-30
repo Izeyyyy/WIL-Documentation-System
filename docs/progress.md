@@ -69,28 +69,28 @@ Google integration, no sync, no report generation.
 | FR-1.4.4 | Classification rules (pattern, target, category, purpose, priority, active); no inactive references | M | done | `rules` routes, `check_rule_codes_active`/`deactivate_rules_for_code` triggers | `tests/reference-codes.test.ts`, pgTAP; live script (`scripts/dev-session.mjs` sessions): deactivating a category deactivated its rule; reactivation refused 409; invalid regex 400 |
 | FR-1.4.5 | 8 categories and 13 purposes seeded | M | done | `20261130000400_seed.sql` (applied to bpdeiggswlzwjqznbkyw) | `supabase/tests/database.test.sql` |
 | **UC-1.5 Configure Shared Drive Connection** |
-| FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | not started | | |
-| FR-1.5.2 | Accept Shared Drive or folder URL/ID, detect mode; poll interval; excluded folders | M | partial | drive-config routes | `tests/drive-config.test.ts` |
-| FR-1.5.3 | Test Connection shows name and file count | M | not started | | |
-| FR-1.5.4 | Save stores start page token; changing the Drive needs confirmation | M | partial | drive-config-service | `tests/drive-config.test.ts` |
-| FR-1.5.5 | Initial scan records metadata and auto-registers in creation order | M | not started | | |
-| FR-1.5.6 | 403/404 explained; quota retried with backoff; `invalid_grant` → reconnect message | M | not started | | |
+| FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | done | `api/google/connect`, `api/google/callback` (state + PKCE), Vault via `set_drive_refresh_token` | live (test folder, 12 files): admin connected; token only in Vault; `DRIVE_CONNECTED` audited |
+| FR-1.5.2 | Accept Shared Drive or folder URL/ID, detect mode; poll interval; excluded folders | M | done | `drive-config-service.ts` `detectDriveTarget`/`saveDriveSettings`, `DriveConnections.jsx` | `tests/drive-config.test.ts`; live: folder mode detected. Shared Drive mode unit-tested only (personal accounts have no Shared Drive) |
+| FR-1.5.3 | Test Connection shows name and file count | M | done | `api/drive-config/test` | `tests/drive-config.test.ts`; live (test folder, 12 files) |
+| FR-1.5.4 | Save stores start page token; changing the Drive needs confirmation | M | done | `saveDriveSettings` (409 + confirm on change), `finish_sync_run` stores the token | `tests/drive-config.test.ts`, `supabase/tests/sync.test.sql`; live: start page token stored |
+| FR-1.5.5 | Initial scan records metadata and auto-registers in creation order | M | done | `_shared/sync.ts` `fullScan`, `sync_upsert_files` (oldest first) | `tests/sync-engine.test.ts`, `sync.test.sql`; live (test folder, 12 files): 12 recorded in creation order |
+| FR-1.5.6 | 403/404 explained; quota retried with backoff; `invalid_grant` → reconnect message | M | done | `_shared/google.ts` backoff (5 retries), `GoogleAuthError` → `needs_reconnect`, 403/404 messages | `tests/sync-engine.test.ts` (invalid_grant, rate limit); live invalid_grant not reproducible on demand (7-day expiry) |
 | **UC-2.1 Synchronize Shared Drive Changes** |
 | FR-2.1.1 | pg_cron triggers `sync-drive` Edge Function every `poll_interval_minutes` | M | not started | | |
-| FR-2.1.2 | Sync Now for Records Staff and Administrators | M | not started | | |
-| FR-2.1.3 | Register new, refresh changed, flag trashed/removed (never delete records) | M | not started | | |
-| FR-2.1.4 | Store new page token and run summary; one run at a time | M | not started | | |
-| FR-2.1.5 | Invalid token → full rescan with warning | M | not started | | |
-| FR-2.1.6 | Rate limit: back off up to 5 times, then fail and keep the old token | M | not started | | |
+| FR-2.1.2 | Sync Now for Records Staff and Administrators | M | done | `api/sync` POST → `sync-drive` Edge Function | live: staff Sync Now 202, viewer 403, second concurrent run 409 |
+| FR-2.1.3 | Register new, refresh changed, flag trashed/removed (never delete records) | M | partial | `_shared/sync.ts` `incremental`, `sync_upsert_files`, `sync_mark_removed`, `sync_refresh_tree` | `tests/sync-engine.test.ts`, `sync.test.sql`; live incremental run with no changes |
+| FR-2.1.4 | Store new page token and run summary; one run at a time | M | done | `finish_sync_run`, `sync_runs_one_running`, run history in `DriveConnections.jsx` | pgTAP; live 409 on concurrent run |
+| FR-2.1.5 | Invalid token → full rescan with warning | M | done | `executeSync` falls back to `fullScan` with warning | `tests/sync-engine.test.ts` |
+| FR-2.1.6 | Rate limit: back off up to 5 times, then fail and keep the old token | M | done | `GoogleClient.request` backoff; failed run keeps token | `tests/sync-engine.test.ts`, `sync.test.sql` |
 | **UC-2.2 Register and Code Document** |
-| FR-2.2.1 | Active rules in priority order classify by name or folder path | M | not started | | |
-| FR-2.2.2 | Title from file name, year from creation date (Asia/Manila) | M | not started | | |
+| FR-2.2.1 | Active rules in priority order classify by name or folder path | M | done | `classify_file`, `auto_register_file` | pgTAP; live: no rules seeded, so all 12 files queued (expected) |
+| FR-2.2.2 | Title from file name, year from creation date (Asia/Manila) | M | done | `register_document` (title from name, year in Asia/Manila) | pgTAP |
 | FR-2.2.3 | Atomic code `[OFFICE]-[CAT]-[PUR]-[YEAR]-[SEQ]`, provisional, max 999 | M | partial | `generate_document_code`, `register_document` | `supabase/tests/database.test.sql`, `supabase/tests/code-concurrency.sh` |
-| FR-2.2.4 | Code written to `appProperties`; failed write flagged and retried next sync | M | not started | | |
+| FR-2.2.4 | Code written to `appProperties`; failed write flagged and retried next sync | M | partial | `writePendingCodes` + `pending_app_properties` | `tests/sync-engine.test.ts`; live write not yet exercised (no registered files yet) |
 | FR-2.2.5 | Required fields checked on registration | M | not started | | |
-| FR-2.2.6 | Unmatched files go to Needs Classification | M | not started | | |
+| FR-2.2.6 | Unmatched files go to Needs Classification | M | done | `auto_register_file` leaves unmatched files `unclassified` | pgTAP; live: 12 queued |
 | FR-2.2.7 | Confirm, Register (queued file), Correct (retire + reissue, never reuse) | M | not started | | |
-| FR-2.2.8 | Excluded folders never registered | M | not started | | |
+| FR-2.2.8 | Excluded folders never registered | M | done | `sync_refresh_tree` exclusion propagation, `auto_register_file` | `sync.test.sql` (nested excluded folder, rule match still not coded); test folder has no sub-folders |
 | **UC-2.3 Update Document Record** |
 | FR-2.3.1 | Edit title, description, document date, category, purpose | M | not started | | |
 | FR-2.3.2 | Confirmed code kept on category/purpose change with warning; provisional redirected to review | M | not started | | |
@@ -183,6 +183,7 @@ production deployment hardening, final wireframe polish.
 | WP | Branch | Status |
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
+| WP4 Google connection and initial scan | `feature/drive-connection` | done: connected live with the WIL OAuth client (the first `.env.local` client was another project, "PhishMeNot"; replaced by the user). Initial scan of the test folder: 12 files. `sync-drive` Edge Function deployed (it runs the scan) |
 | WP3 Administration screens | `feature/admin-users`, `feature/admin-reference-codes`, `feature/admin-audit-log` | done: verified per role against the real project. Audit date filters now use Manila office days. Test data left behind: inactive category `ZZQ`, its inactive rule, `e2e-*@example.com` profiles |
 | WP2 Auth, RBAC, audit | `feature/auth-rbac` | done: verified live with the bootstrap admin and a refused second account. Found and fixed an invalid `SUPABASE_SECRET_KEY` in `.env.local` (replaced by the user) |
 | WP1 Database as code | `feature/db-migrations` | done: 4 migrations pushed to `bpdeiggswlzwjqznbkyw`; 51 pgTAP checks + concurrency test pass locally; types regenerated from the linked project. pgTAP on the hosted project could not run: the CLI's hosted runner does not expose pgTAP functions (`plan()` missing). Same migrations pass locally |
