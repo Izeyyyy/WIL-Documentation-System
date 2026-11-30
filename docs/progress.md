@@ -51,22 +51,22 @@ Google integration, no sync, no report generation.
 | FR-1.1.5 | Successful and failed sign-ins are audited | M | done | `sign-in.service.ts` | live: `SIGN_IN` and `SIGN_IN_FAILED` rows written |
 | FR-1.1.6 | `last_login_at` updated | M | done | `sign-in.service.ts` | live: set on admin sign-in |
 | **UC-1.2 Manage Users and Roles** |
-| FR-1.2.1 | Administrator lists users | M | partial | `src/app/api/users/route.ts` | |
-| FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | not started | | |
-| FR-1.2.3 | Edit name/role, activate/deactivate | M | partial | `src/app/api/users/[id]/route.ts` | |
-| FR-1.2.4 | Last active Administrator cannot be deactivated or demoted | M | partial | `guard_last_admin` trigger | `supabase/tests/database.test.sql` |
-| FR-1.2.5 | Every change audited with old and new values | M | partial | users/[id] | |
-| FR-1.2.6 | Deactivation ends access | M | partial | `requireActiveProfile` | `tests/require-role.test.ts` |
+| FR-1.2.1 | Administrator lists users | M | done | `api/users/route.ts`, `UsersAndRoles.jsx` | live script (`scripts/dev-session.mjs` sessions): admin 200, viewer 403 |
+| FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | done | `user.service.ts` `createUser`, `UsersAndRoles.jsx` | `tests/users.test.ts`; live script (`scripts/dev-session.mjs` sessions): wrong domain 400, duplicate 409, add 201 |
+| FR-1.2.3 | Edit name/role, activate/deactivate | M | done | `api/users/[id]/route.ts`, `UsersAndRoles.jsx` | live script (`scripts/dev-session.mjs` sessions): rename/promote/deactivate 200, self-edit 403 |
+| FR-1.2.4 | Last active Administrator cannot be deactivated or demoted | M | done | `guard_last_admin` trigger; self-edit blocked in API | `supabase/tests/database.test.sql` |
+| FR-1.2.5 | Every change audited with old and new values | M | done | `audit_row_change` trigger on profiles | live script (`scripts/dev-session.mjs` sessions): INSERT/UPDATE rows with actor, old and new values |
+| FR-1.2.6 | Deactivation ends access | M | done | `requireActiveProfile`, RLS `app_role()` | `tests/require-role.test.ts`; live script (`scripts/dev-session.mjs` sessions): 200 → 403 right after deactivation |
 | **UC-1.3 View Audit Logs** |
-| FR-1.3.1 | Filter by date range, user, action, entity; show old/new values | M | partial | `src/app/api/audit-logs/route.ts` | |
-| FR-1.3.2 | CSV export (formula-safe), export itself logged | M | not started | | |
+| FR-1.3.1 | Filter by date range, user, action, entity; show old/new values | M | done | `audit.service.ts`, `api/audit-logs/route.ts`, `AuditLog.jsx` | `tests/audit-logs.test.ts`; live script (`scripts/dev-session.mjs` sessions): staff 403, filters by entity/date |
+| FR-1.3.2 | CSV export (formula-safe), export itself logged | M | done | `api/audit-logs/export/route.ts`, `utils/csv.ts` | `tests/csv.test.ts`, `tests/audit-logs.test.ts`; live script (`scripts/dev-session.mjs` sessions): CSV downloaded, `AUDIT_LOG_EXPORTED` row written |
 | FR-1.3.3 | Append-only for every role, including service role | M | done | `20261130000200_functions.sql` (`audit_logs_block_change`) | `supabase/tests/database.test.sql` |
-| FR-1.3.4 | Empty state "No activity found for these filters." | M | not started | | |
+| FR-1.3.4 | Empty state "No activity found for these filters." | M | done | `AuditLog.jsx` (`Status` empty text) | rendered when the API returns no rows |
 | **UC-1.4 Manage Reference Codes** |
-| FR-1.4.1 | Categories: add/edit/deactivate; 3-letter format; in-use codes never deleted | M | partial | GET only | |
-| FR-1.4.2 | Purposes: add/edit/deactivate; `[ABC][0-9]` format | M | partial | GET only | |
-| FR-1.4.3 | Required fields per category | M | not started | | |
-| FR-1.4.4 | Classification rules (pattern, target, category, purpose, priority, active); no inactive references | M | partial | GET only | |
+| FR-1.4.1 | Categories: add/edit/deactivate; 3-letter format; in-use codes never deleted | M | done | `reference-codes.service.ts`, `categories` routes, `ReferenceCode.jsx` | `tests/reference-codes.test.ts`, pgTAP; live script (`scripts/dev-session.mjs` sessions): bad format 400, duplicate 409, staff 403 |
+| FR-1.4.2 | Purposes: add/edit/deactivate; `[ABC][0-9]` format | M | done | `purposes` routes, `ReferenceCode.jsx` | `tests/reference-codes.test.ts`, pgTAP |
+| FR-1.4.3 | Required fields per category | M | done | `required-fields` route, `recompute_category_completeness` trigger | pgTAP (recompute); live script (`scripts/dev-session.mjs` sessions): PUT 200 |
+| FR-1.4.4 | Classification rules (pattern, target, category, purpose, priority, active); no inactive references | M | done | `rules` routes, `check_rule_codes_active`/`deactivate_rules_for_code` triggers | `tests/reference-codes.test.ts`, pgTAP; live script (`scripts/dev-session.mjs` sessions): deactivating a category deactivated its rule; reactivation refused 409; invalid regex 400 |
 | FR-1.4.5 | 8 categories and 13 purposes seeded | M | done | `20261130000400_seed.sql` (applied to bpdeiggswlzwjqznbkyw) | `supabase/tests/database.test.sql` |
 | **UC-1.5 Configure Shared Drive Connection** |
 | FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | not started | | |
@@ -183,5 +183,6 @@ production deployment hardening, final wireframe polish.
 | WP | Branch | Status |
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
+| WP3 Administration screens | `feature/admin-users`, `feature/admin-reference-codes`, `feature/admin-audit-log` | done: verified per role against the real project. Audit date filters now use Manila office days. Test data left behind: inactive category `ZZQ`, its inactive rule, `e2e-*@example.com` profiles |
 | WP2 Auth, RBAC, audit | `feature/auth-rbac` | done: verified live with the bootstrap admin and a refused second account. Found and fixed an invalid `SUPABASE_SECRET_KEY` in `.env.local` (replaced by the user) |
 | WP1 Database as code | `feature/db-migrations` | done: 4 migrations pushed to `bpdeiggswlzwjqznbkyw`; 51 pgTAP checks + concurrency test pass locally; types regenerated from the linked project. pgTAP on the hosted project could not run: the CLI's hosted runner does not expose pgTAP functions (`plan()` missing). Same migrations pass locally |
