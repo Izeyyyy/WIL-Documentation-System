@@ -55,7 +55,7 @@ export function PageHeader({
 // for example { owners: ["Alex Johnson", "Finance team"] } once your users are loaded.
 const DEFAULT_OPTIONS = {
   fileTypes: ["PDF", "Word document", "Excel spreadsheet", "Slides", "Image", "Folder"],
-  owners: ["Owned by me", "Shared with me", "Finance team", "Records team"],
+  owners: [], // real owners come from the data; page.tsx passes none yet
   modified: ["Today", "Last 7 days", "Last 30 days", "Last 90 days", "This year"],
 };
 
