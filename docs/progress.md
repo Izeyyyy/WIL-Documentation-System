@@ -1,0 +1,185 @@
+# Progress and traceability
+
+Target: **80% completion** = every Must and Should functional requirement works end
+to end against the real Supabase project (`bpdeiggswlzwjqznbkyw`) and a Google Drive
+folder, with tests. Scope: UC-1.1–1.5, UC-2.1–2.4, UC-3.1–3.3, UC-4.1–4.2.
+
+The SRS, SDD and Proposal `.docx` files were not available in this workspace. The FR
+identifiers below are derived from the condensed requirements in the work prompt
+(§2), numbered `FR-<module>.<use case>.<n>`. Rename them to the SRS numbers when the
+documents are at hand; the content is the same.
+
+Status values: **not started**, **partial**, **done**, **out of scope**.
+A use case is **done** only when its FRs are implemented, role checks run in the API
+route and in RLS, the UI is wired to the real API, it has automated tests, and it was
+exercised against the real backend (or the reason it could not be is written here).
+
+## Completion
+
+| | Count |
+|---|---|
+| Must + Should FRs | 73 |
+| Done | 0 |
+| **Completion** | **0%** |
+
+(Computed as done Must/Should FRs ÷ all Must/Should FRs. Updated after each work package.)
+
+## Baseline (WP0, 2026-11-30)
+
+| Check | Result |
+|---|---|
+| `npm ci` | pass |
+| `npm run lint` | pass |
+| `npm test` | 14/14 pass |
+| `npm run build` | pass |
+
+What exists: API routes for auth, users (GET/PATCH), reference codes (GET), documents
+(GET, register), drive-config, audit-logs; services and repositories behind them.
+UI modules render static props only and call no API. Users and Roles, Reference
+Codes, Drive Connection and Audit Log modules are empty files. No SQL migrations, no
+Google integration, no sync, no report generation.
+
+## Functional requirements
+
+| FR | Requirement | Pri | Status | Code | Tests |
+|---|---|---|---|---|---|
+| **UC-1.1 Sign in with Google** |
+| FR-1.1.1 | Only `ALLOWED_EMAIL_DOMAIN` accounts may sign in ("Use your university Google account.") | M | not started | | |
+| FR-1.1.2 | Accounts without an active profile are denied ("Your account is not registered. Contact the Administrator.") | M | partial | `src/app/auth/callback/route.ts` | |
+| FR-1.1.3 | `BOOTSTRAP_ADMIN_EMAIL` becomes Administrator on first sign-in while none exists | M | not started | | |
+| FR-1.1.4 | Session ends after 20 minutes idle (server and client) | M | partial | `src/app/page.tsx` (client only) | |
+| FR-1.1.5 | Successful and failed sign-ins are audited | M | not started | | |
+| FR-1.1.6 | `last_login_at` updated | M | partial | callback | |
+| **UC-1.2 Manage Users and Roles** |
+| FR-1.2.1 | Administrator lists users | M | partial | `src/app/api/users/route.ts` | |
+| FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | not started | | |
+| FR-1.2.3 | Edit name/role, activate/deactivate | M | partial | `src/app/api/users/[id]/route.ts` | |
+| FR-1.2.4 | Last active Administrator cannot be deactivated or demoted | M | not started | | |
+| FR-1.2.5 | Every change audited with old and new values | M | partial | users/[id] | |
+| FR-1.2.6 | Deactivation ends access | M | partial | `requireActiveProfile` | `tests/require-role.test.ts` |
+| **UC-1.3 View Audit Logs** |
+| FR-1.3.1 | Filter by date range, user, action, entity; show old/new values | M | partial | `src/app/api/audit-logs/route.ts` | |
+| FR-1.3.2 | CSV export (formula-safe), export itself logged | M | not started | | |
+| FR-1.3.3 | Append-only for every role, including service role | M | not started | | |
+| FR-1.3.4 | Empty state "No activity found for these filters." | M | not started | | |
+| **UC-1.4 Manage Reference Codes** |
+| FR-1.4.1 | Categories: add/edit/deactivate; 3-letter format; in-use codes never deleted | M | partial | GET only | |
+| FR-1.4.2 | Purposes: add/edit/deactivate; `[ABC][0-9]` format | M | partial | GET only | |
+| FR-1.4.3 | Required fields per category | M | not started | | |
+| FR-1.4.4 | Classification rules (pattern, target, category, purpose, priority, active); no inactive references | M | partial | GET only | |
+| FR-1.4.5 | 8 categories and 13 purposes seeded | M | not started | | |
+| **UC-1.5 Configure Shared Drive Connection** |
+| FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | not started | | |
+| FR-1.5.2 | Accept Shared Drive or folder URL/ID, detect mode; poll interval; excluded folders | M | partial | drive-config routes | `tests/drive-config.test.ts` |
+| FR-1.5.3 | Test Connection shows name and file count | M | not started | | |
+| FR-1.5.4 | Save stores start page token; changing the Drive needs confirmation | M | partial | drive-config-service | `tests/drive-config.test.ts` |
+| FR-1.5.5 | Initial scan records metadata and auto-registers in creation order | M | not started | | |
+| FR-1.5.6 | 403/404 explained; quota retried with backoff; `invalid_grant` → reconnect message | M | not started | | |
+| **UC-2.1 Synchronize Shared Drive Changes** |
+| FR-2.1.1 | pg_cron triggers `sync-drive` Edge Function every `poll_interval_minutes` | M | not started | | |
+| FR-2.1.2 | Sync Now for Records Staff and Administrators | M | not started | | |
+| FR-2.1.3 | Register new, refresh changed, flag trashed/removed (never delete records) | M | not started | | |
+| FR-2.1.4 | Store new page token and run summary; one run at a time | M | not started | | |
+| FR-2.1.5 | Invalid token → full rescan with warning | M | not started | | |
+| FR-2.1.6 | Rate limit: back off up to 5 times, then fail and keep the old token | M | not started | | |
+| **UC-2.2 Register and Code Document** |
+| FR-2.2.1 | Active rules in priority order classify by name or folder path | M | not started | | |
+| FR-2.2.2 | Title from file name, year from creation date (Asia/Manila) | M | not started | | |
+| FR-2.2.3 | Atomic code `[OFFICE]-[CAT]-[PUR]-[YEAR]-[SEQ]`, provisional, max 999 | M | partial | RPC call in `document-registration.service.ts` | `tests/register-document.test.ts` |
+| FR-2.2.4 | Code written to `appProperties`; failed write flagged and retried next sync | M | not started | | |
+| FR-2.2.5 | Required fields checked on registration | M | not started | | |
+| FR-2.2.6 | Unmatched files go to Needs Classification | M | not started | | |
+| FR-2.2.7 | Confirm, Register (queued file), Correct (retire + reissue, never reuse) | M | not started | | |
+| FR-2.2.8 | Excluded folders never registered | M | not started | | |
+| **UC-2.3 Update Document Record** |
+| FR-2.3.1 | Edit title, description, document date, category, purpose | M | not started | | |
+| FR-2.3.2 | Confirmed code kept on category/purpose change with warning; provisional redirected to review | M | not started | | |
+| FR-2.3.3 | Completeness recalculated after every edit | M | not started | | |
+| FR-2.3.4 | Concurrent edits detected via `updated_at` | M | not started | | |
+| FR-2.3.5 | History tab from audit logs | M | not started | | |
+| **UC-2.4 Review Incomplete Records** (Should) |
+| FR-2.4.1 | List incomplete records with missing-field tags, filter by category or field | S | not started | | |
+| FR-2.4.2 | Fix opens the edit form | S | not started | | |
+| FR-2.4.3 | Empty state "All registered records are complete." | S | partial | UI text only | |
+| **UC-3.1 Search and Filter** |
+| FR-3.1.1 | Search by exact/prefix code, title, description (tsvector + btree) | M | not started | | |
+| FR-3.1.2 | Filter by category, purpose, document date, registration date, status | M | not started | | |
+| FR-3.1.3 | 25 per page, sortable | M | partial | `GET /api/documents` paging only | |
+| FR-3.1.4 | CSV export for Records Staff and Administrators only | M | not started | | |
+| FR-3.1.5 | Results < 2 s for 5,000 documents | M | not started | | |
+| **UC-3.2 Preview and Open Document** |
+| FR-3.2.1 | Detail page with code, metadata, status | M | partial | `GET /api/documents/[id]` | |
+| FR-3.2.2 | Drive preview iframe and "Open in Google Drive" link | M | not started | | |
+| FR-3.2.3 | Removed badge; fallback when the user's account cannot see the file | M | not started | | |
+| **UC-3.3 View Dashboard** (Should) |
+| FR-3.3.1 | KPI cards (total, needs classification, provisional, incomplete, reports this month), live | S | not started | | |
+| FR-3.3.2 | Bar charts by category and purpose | S | partial | UI only | |
+| FR-3.3.3 | Recent reports and sync status card | S | not started | | |
+| FR-3.3.4 | Every element links to a filtered masterlist | S | not started | | |
+| FR-3.3.5 | Viewers see no review counts and no Sync Now | S | not started | | |
+| **UC-4.1 Manage Report Templates** |
+| FR-4.1.1 | Register a Google Doc; detect `{{placeholder}}` via `documents.get` | M | not started | | |
+| FR-4.1.2 | Each placeholder: label, source, data type, required | M | not started | | |
+| FR-4.1.3 | Output folder, category, purpose, report type | M | not started | | |
+| FR-4.1.4 | Templates can be deactivated | M | not started | | |
+| FR-4.1.5 | Reject templates without placeholders or with variable-row tables | M | not started | | |
+| **UC-4.2 Generate Report** |
+| FR-4.2.1 | Dynamic form from `template_fields`; related documents pre-fill document fields | M | not started | | |
+| FR-4.2.2 | Generation blocked while required inputs missing; missing inputs listed | M | partial | UI only | |
+| FR-4.2.3 | `files.copy` to output folder then `documents.batchUpdate` `replaceAllText` | M | not started | | |
+| FR-4.2.4 | Output registered with a confirmed code; `generated_reports` and audit written | M | not started | | |
+| FR-4.2.5 | Drafts can be saved | M | not started | | |
+| FR-4.2.6 | On failure delete the partial copy and keep the inputs | M | not started | | |
+| **UC-2.5 Extract Text with OCR** (Could) |
+| FR-2.5.1 | OCR copy, export text, delete temp copy, store in `ocr_results` | C | out of scope | | |
+| FR-2.5.2 | Re-run classification suggestion from extracted text | C | out of scope | | |
+
+## Non-functional requirements
+
+| NFR | Requirement | Status | Evidence |
+|---|---|---|---|
+| NFR-PE-01 | Search < 2 s p95 at 5,000 documents | not started | |
+| NFR-PE-02 | Pages load < 3 s | not started | |
+| NFR-PE-03 | Report generates < 30 s | not started | |
+| NFR-PE-04 | Drive changes visible within 15 min | not started | |
+| NFR-PE-05 | Initial scan of 500 files < 10 min | not started | |
+| NFR-PE-06 | 10 concurrent users | not started | |
+| NFR-SE-01 | Only active accounts in the configured domain | partial | |
+| NFR-SE-02 | Permissions enforced in API **and** RLS | partial | API only, no RLS in repo |
+| NFR-SE-03 | Google credentials never reach the browser | not started | |
+| NFR-SE-04 | HTTPS everywhere | not started | Vercel default in production |
+| NFR-SE-05 | Audit log append-only | not started | |
+| NFR-SE-06 | Narrowest Google scopes | not started | |
+| NFR-SE-07 | RA 10173: minimal personal data; only staff/admin export | not started | |
+| NFR-SE-08 | 20-minute session timeout | partial | client only |
+| NFR-RE-01 | Failed sync keeps the old token | not started | |
+| NFR-RE-02 | Codes never duplicated | not started | |
+| NFR-RE-03 | Files never deleted or moved | not started | |
+| NFR-RE-04 | Only `appProperties` written to existing Drive files | not started | |
+| NFR-RE-05 | Excluded folders never coded; partial report copies removed | not started | |
+| NFR-RE-06 | Encrypted daily backup | out of scope | |
+| NFR-US-01 | SUS ≥ 68 | out of scope | formal evaluation |
+| NFR-US-02 | Confirm/correct a code in < 3 min | not started | |
+| NFR-US-03 | Error messages say what went wrong and how to fix it | not started | |
+| NFR-US-04 | Layout works at ≥ 1024 px | not started | |
+
+## Blocked items and needs from the humans
+
+| Item | Needed from | Workaround in this run |
+|---|---|---|
+| Office classification rules (patterns → category/purpose) | WIL Office | Seed **no** rules; all files land in Needs Classification |
+| Required fields per category | WIL Office | Seed only `title` as required |
+| Office-approved report templates | WIL Office | Test with a sample template created in the test folder |
+| SRS/SDD/Proposal `.docx` | Team | FR numbering derived from the prompt summary |
+
+## Out of scope for this run (the remaining 20%)
+
+UC-2.5 OCR (table and disabled entry point only), encrypted daily backup
+(NFR-RE-06), audit-log purge after 2 years, SUS/UAT/performance study/OCR accuracy,
+production deployment hardening, final wireframe polish.
+
+## Work package log
+
+| WP | Branch | Status |
+|---|---|---|
+| WP0 Baseline | `chore/baseline` | done |
