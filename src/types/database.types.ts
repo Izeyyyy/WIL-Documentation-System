@@ -1042,6 +1042,28 @@ export type Database = {
       }
       require_staff: { Args: never; Returns: undefined }
       require_system: { Args: never; Returns: undefined }
+      save_report_template: {
+        Args: { p_fields: Json; p_id: string; p_template: Json }
+        Returns: {
+          category_code: string
+          created_at: string
+          created_by: string | null
+          google_doc_id: string
+          id: string
+          is_active: boolean
+          name: string
+          output_folder_id: string
+          purpose_code: string | null
+          report_type: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "report_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       search_documents: {
         Args: {
           p_category?: string
