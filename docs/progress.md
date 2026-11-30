@@ -106,7 +106,7 @@ Google integration, no sync, no report generation.
 | FR-3.1.2 | Filter by category, purpose, document date, registration date, status | M | done | `searchSchema` filters → `search_documents` | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): category filter, reversed range 400 |
 | FR-3.1.3 | 25 per page, sortable | M | done | 25 per page, sortable headers | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`) |
 | FR-3.1.4 | CSV export for Records Staff and Administrators only | M | done | `api/documents/export` (staff/admin, audited `DOCUMENTS_EXPORTED`, formula-safe) | live (`scripts/dev-session.mjs`): viewer 403, staff CSV |
-| FR-3.1.5 | Results < 2 s for 5,000 documents | M | not started | | |
+| FR-3.1.5 | Results < 2 s for 5,000 documents | M | done | GIN tsvector + `text_pattern_ops` btree indexes, `search_documents` | `supabase/perf/seed-and-measure.sql`: p95 61 ms at 5,000 docs (DB, RLS); API p95 ≤ 0.61 s hosted |
 | **UC-3.2 Preview and Open Document** |
 | FR-3.2.1 | Detail page with code, metadata, status | M | done | `api/documents/[id]`, `DocumentDetail.jsx` Details tab | live (`scripts/dev-session.mjs`) |
 | FR-3.2.2 | Drive preview iframe and "Open in Google Drive" link | M | done | Drive `/preview` iframe and Open in Google Drive link | rendered (visual check in WP9) |
@@ -138,30 +138,30 @@ Google integration, no sync, no report generation.
 
 | NFR | Requirement | Status | Evidence |
 |---|---|---|---|
-| NFR-PE-01 | Search < 2 s p95 at 5,000 documents | not started | |
-| NFR-PE-02 | Pages load < 3 s | not started | |
+| NFR-PE-01 | Search < 2 s p95 at 5,000 documents | done | DB, 5,000 docs, RLS as staff: p95 61 ms (`supabase/perf/seed-and-measure.sql`). End to end via the hosted project from Cebu-area dev machine: p95 ≤ 0.61 s (search API, production build) |
+| NFR-PE-02 | Pages load < 3 s | done | app shell p95 7 ms; dashboard API p95 0.80 s; dashboard DB work at 5,000 docs ≈ 0.29 s |
 | NFR-PE-03 | Report generates < 30 s | done | 7.9 s live (copy + fill + register + appProperties) |
-| NFR-PE-04 | Drive changes visible within 15 min | not started | |
-| NFR-PE-05 | Initial scan of 500 files < 10 min | not started | |
-| NFR-PE-06 | 10 concurrent users | not started | |
+| NFR-PE-04 | Drive changes visible within 15 min | done | pg_cron tick every 5 min, run when `poll_interval_minutes` (default 15) has passed → worst case interval + 5 min; see FR-2.1.1 |
+| NFR-PE-05 | Initial scan of 500 files < 10 min | partial | live scan of 12 files: under 2 s; 500 files not available in the test folder. Work is ~2 list calls + 3 SQL batches + up to 500 appProperties writes (4 parallel, 60 s budget, rest next sync) |
+| NFR-PE-06 | 10 concurrent users | done | 10 parallel clients × 10 requests against the hosted project: 100/100 OK, p95 1.05 s |
 | NFR-SE-01 | Only active accounts in the configured domain | done | callback + `requireActiveProfile` + RLS helpers ignore inactive profiles |
 | NFR-SE-02 | Permissions enforced in API **and** RLS | partial | RLS on every table (WP1, pgTAP per role); API side per use case |
-| NFR-SE-03 | Google credentials never reach the browser | not started | |
-| NFR-SE-04 | HTTPS everywhere | not started | Vercel default in production |
+| NFR-SE-03 | Google credentials never reach the browser | done | refresh token in Vault, readable by `service_role` only; Google calls only on the server/Edge Function; `drive_config` API strips the secret id |
+| NFR-SE-04 | HTTPS everywhere | partial | Supabase and Google endpoints are HTTPS; app HTTPS comes from Vercel in production (not deployed in this run); cookies `secure` in production |
 | NFR-SE-05 | Audit log append-only | done | trigger blocks UPDATE/DELETE/TRUNCATE for every role incl. service_role; pgTAP |
-| NFR-SE-06 | Narrowest Google scopes | not started | |
-| NFR-SE-07 | RA 10173: minimal personal data; only staff/admin export | not started | |
+| NFR-SE-06 | Narrowest Google scopes | done | `openid email drive` (D-74): `drive.file` cannot write appProperties on existing files |
+| NFR-SE-07 | RA 10173: minimal personal data; only staff/admin export | done | metadata only (no file content); unregistered auth users deleted at sign-in; CSV exports staff/admin only and audited |
 | NFR-SE-08 | 20-minute session timeout | done | server (proxy cookie) + client timer; `tests/proxy.test.ts` |
-| NFR-RE-01 | Failed sync keeps the old token | not started | |
+| NFR-RE-01 | Failed sync keeps the old token | done | `finish_sync_run`; `sync.test.sql`, `sync-engine.test.ts` |
 | NFR-RE-02 | Codes never duplicated | done | unique constraint + atomic upsert; 500 parallel codes, 500 unique (`code-concurrency.sh`) |
-| NFR-RE-03 | Files never deleted or moved | not started | |
-| NFR-RE-04 | Only `appProperties` written to existing Drive files | not started | |
-| NFR-RE-05 | Excluded folders never coded; partial report copies removed | not started | |
+| NFR-RE-03 | Files never deleted or moved | done | no move/rename calls exist; the only DELETE is the app's own failed report copy (D-73); `check-app-properties.mts` confirms names unchanged |
+| NFR-RE-04 | Only `appProperties` written to existing Drive files | done | `setDocumentCode` is the only PATCH; live read-back PASS |
+| NFR-RE-05 | Excluded folders never coded; partial report copies removed | done | `sync.test.sql`; live forced failure removed its copy |
 | NFR-RE-06 | Encrypted daily backup | out of scope | |
 | NFR-US-01 | SUS ≥ 68 | out of scope | formal evaluation |
-| NFR-US-02 | Confirm/correct a code in < 3 min | not started | |
-| NFR-US-03 | Error messages say what went wrong and how to fix it | not started | |
-| NFR-US-04 | Layout works at ≥ 1024 px | not started | |
+| NFR-US-02 | Confirm/correct a code in < 3 min | partial | one screen, one click (form pre-filled, preview beside it); timed user study is out of scope |
+| NFR-US-03 | Error messages say what went wrong and how to fix it | done | DB rule messages surfaced (`db-error.ts`), Google errors mapped (`withGoogle`); e.g. "Someone else changed this document. Reload it and try again." |
+| NFR-US-04 | Layout works at ≥ 1024 px | partial | checked at 1280 px in Playwright screenshots; 1024 px not separately checked |
 
 ## Blocked items and needs from the humans
 
