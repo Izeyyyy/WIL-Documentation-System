@@ -54,3 +54,13 @@ original team's generated `database.types.ts`; this file records where it differ
 | # | Decision |
 |---|---|
 | D-60 | Database tests run with pgTAP (`supabase test db`) against the local Supabase Postgres (Docker). The full local stack could not start because the CLI pins a PostgREST image tag (`v17.1`) that does not exist, so `supabase db start` (database only) is used. |
+
+## Reports
+
+| # | Decision | Why |
+|---|---|---|
+| D-70 | Variable-row tables are detected as loop-style placeholders (`{{#name}}`, `{{/name}}`, `{{^name}}`, `{{name[]}}`) and rejected | Google Docs has no native repeating-row marker; these are the conventions a template author would use for one. |
+| D-71 | `{{report_code}}` is filled after the copy is registered | The code exists only after registration; if that last fill fails, the record is kept and a warning shown rather than deleting a registered file. |
+| D-72 | A report's output folder must be the synced root or a non-excluded folder under it | Otherwise the next full rescan would flag the generated report as removed. |
+| D-73 | The only delete the system issues is for a report copy it created in the same request, when generation fails before registration | NFR-RE-03/04 forbid deleting office files; the copy is the system's own partial output. |
+| D-74 | Google scope is `drive` (plus `openid email`); no separate `documents` scope | `drive.file` cannot write `appProperties` on existing office files; the Docs API accepts the `drive` scope. |

@@ -118,18 +118,18 @@ Google integration, no sync, no report generation.
 | FR-3.3.4 | Every element links to a filtered masterlist | S | done | cards and bars navigate to filtered Masterlist / Review / Incomplete | UI wiring (visual check in WP9) |
 | FR-3.3.5 | Viewers see no review counts and no Sync Now | S | done | server returns null review counts for viewers; Sync Now hidden; API refuses viewer sync | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): viewer stats null, viewer Sync Now 403 |
 | **UC-4.1 Manage Report Templates** |
-| FR-4.1.1 | Register a Google Doc; detect `{{placeholder}}` via `documents.get` | M | not started | | |
-| FR-4.1.2 | Each placeholder: label, source, data type, required | M | not started | | |
-| FR-4.1.3 | Output folder, category, purpose, report type | M | not started | | |
-| FR-4.1.4 | Templates can be deactivated | M | not started | | |
-| FR-4.1.5 | Reject templates without placeholders or with variable-row tables | M | not started | | |
+| FR-4.1.1 | Register a Google Doc; detect `{{placeholder}}` via `documents.get` | M | done | `placeholders.ts` (`extractText`, `findPlaceholders`), `api/templates/scan`, `ReportTemplates.jsx` | `tests/reports.test.ts`; live (sample template from `scripts/create-sample-template.mts`): 9 placeholders incl. one in a table; staff 403 |
+| FR-4.1.2 | Each placeholder: label, source, data type, required | M | done | `TemplateForm` mapping table, `save_report_template` RPC | live (sample template from `scripts/create-sample-template.mts`): related_code mapped to document code |
+| FR-4.1.3 | Output folder, category, purpose, report type | M | done | `templateSchema`, output folder must be inside the synced root | live (sample template from `scripts/create-sample-template.mts`): folder outside the root refused 400; duplicate Doc 409 |
+| FR-4.1.4 | Templates can be deactivated | M | done | `PATCH api/templates/[id]` | live (sample template from `scripts/create-sample-template.mts`): deactivated template hidden from staff and refused by generate |
+| FR-4.1.5 | Reject templates without placeholders or with variable-row tables | M | done | `findPlaceholders` problems (none found, `{{#…}}`/`[]` repeating rows, bad names) | `tests/reports.test.ts` |
 | **UC-4.2 Generate Report** |
-| FR-4.2.1 | Dynamic form from `template_fields`; related documents pre-fill document fields | M | not started | | |
-| FR-4.2.2 | Generation blocked while required inputs missing; missing inputs listed | M | partial | UI only | |
-| FR-4.2.3 | `files.copy` to output folder then `documents.batchUpdate` `replaceAllText` | M | not started | | |
-| FR-4.2.4 | Output registered with a confirmed code; `generated_reports` and audit written | M | not started | | |
-| FR-4.2.5 | Drafts can be saved | M | not started | | |
-| FR-4.2.6 | On failure delete the partial copy and keep the inputs | M | not started | | |
+| FR-4.2.1 | Dynamic form from `template_fields`; related documents pre-fill document fields | M | done | `GenerateReport.jsx` (form from `template_fields`, related-document pre-fill), `report.service.ts` | live (sample template from `scripts/create-sample-template.mts`): `{{related_code}}` filled from the attached document |
+| FR-4.2.2 | Generation blocked while required inputs missing; missing inputs listed | M | done | `MissingAlert` + `checkInputs` on the server before any Drive call | `tests/reports.test.ts`; live (sample template from `scripts/create-sample-template.mts`): 400 listing Event date, Venue, Participants |
+| FR-4.2.3 | `files.copy` to output folder then `documents.batchUpdate` `replaceAllText` | M | done | `copyFile` + `replaceAllText` (report code filled after registration) | live (sample template from `scripts/create-sample-template.mts`): `scripts/show-doc-text.mts` shows every value filled, date formatted |
+| FR-4.2.4 | Output registered with a confirmed code; `generated_reports` and audit written | M | done | `register_document` (confirmed), `generated_reports`, `REPORT_GENERATED` audit | live (sample template from `scripts/create-sample-template.mts`): WIL-EVT-A2-2026-004, code also in appProperties |
+| FR-4.2.5 | Drafts can be saved | M | done | `POST api/reports` drafts; drafts list and load in the UI | live (sample template from `scripts/create-sample-template.mts`): draft saved then converted into the generated record |
+| FR-4.2.6 | On failure delete the partial copy and keep the inputs | M | done | `generateReport` catch: delete copy + file row, save inputs as `failed` | `tests/reports.test.ts`; live (sample template from `scripts/create-sample-template.mts`): forced failure left only the good report in the folder, inputs kept |
 | **UC-2.5 Extract Text with OCR** (Could) |
 | FR-2.5.1 | OCR copy, export text, delete temp copy, store in `ocr_results` | C | out of scope | | |
 | FR-2.5.2 | Re-run classification suggestion from extracted text | C | out of scope | | |
@@ -140,7 +140,7 @@ Google integration, no sync, no report generation.
 |---|---|---|---|
 | NFR-PE-01 | Search < 2 s p95 at 5,000 documents | not started | |
 | NFR-PE-02 | Pages load < 3 s | not started | |
-| NFR-PE-03 | Report generates < 30 s | not started | |
+| NFR-PE-03 | Report generates < 30 s | done | 7.9 s live (copy + fill + register + appProperties) |
 | NFR-PE-04 | Drive changes visible within 15 min | not started | |
 | NFR-PE-05 | Initial scan of 500 files < 10 min | not started | |
 | NFR-PE-06 | 10 concurrent users | not started | |
@@ -184,6 +184,7 @@ production deployment hardening, final wireframe polish.
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
 | WP5 Incremental sync | `feature/drive-sync` | done: pg_cron job (every 5 min, due by interval) and Vault invoke secrets on the project; scheduled run pending first due tick |
+| WP8 Reports | `feature/report-templates` (templates and generation on one branch) | done: live template scan/save, generation in 7.9 s, failure cleanup. Uses a sample template (the office templates are not provided yet). Test data: purpose `C9` (inactive), sample template Doc and `Reports (WIL test)` folder in the test folder |
 | WP7 Search, preview, dashboard | `feature/masterlist-search` | done: live search, export and dashboard per role. Performance measured in WP9 |
 | WP6 Review, update, incomplete | `feature/review-documents` | done: verified live including Drive appProperties read-back. Test rule `FOUND-U` (EVT/A2) left active in the dev project |
 | WP4 Google connection and initial scan | `feature/drive-connection` | done: connected live with the WIL OAuth client (the first `.env.local` client was another project, "PhishMeNot"; replaced by the user). Initial scan of the test folder: 12 files. `sync-drive` Edge Function deployed (it runs the scan) |
