@@ -44,12 +44,12 @@ Google integration, no sync, no report generation.
 | FR | Requirement | Pri | Status | Code | Tests |
 |---|---|---|---|---|---|
 | **UC-1.1 Sign in with Google** |
-| FR-1.1.1 | Only `ALLOWED_EMAIL_DOMAIN` accounts may sign in ("Use your university Google account.") | M | not started | | |
-| FR-1.1.2 | Accounts without an active profile are denied ("Your account is not registered. Contact the Administrator.") | M | partial | `src/app/auth/callback/route.ts` | |
-| FR-1.1.3 | `BOOTSTRAP_ADMIN_EMAIL` becomes Administrator on first sign-in while none exists | M | not started | | |
-| FR-1.1.4 | Session ends after 20 minutes idle (server and client) | M | partial | `src/app/page.tsx` (client only) | |
-| FR-1.1.5 | Successful and failed sign-ins are audited | M | not started | | |
-| FR-1.1.6 | `last_login_at` updated | M | partial | callback | |
+| FR-1.1.1 | Only `ALLOWED_EMAIL_DOMAIN` accounts may sign in ("Use your university Google account.") | M | done | `sign-in.service.ts` `decideSignIn`, `LoginForm.jsx` | `tests/sign-in.test.ts` (live check needs a non-gmail Google account; none available) |
+| FR-1.1.2 | Accounts without an active profile are denied ("Your account is not registered. Contact the Administrator.") | M | done | `auth/callback/route.ts`, `sign-in.service.ts` | `tests/sign-in.test.ts`; live: second test Gmail refused with the message, its auth user deleted |
+| FR-1.1.3 | `BOOTSTRAP_ADMIN_EMAIL` becomes Administrator on first sign-in while none exists | M | done | `sign-in.service.ts` | `tests/sign-in.test.ts`; live: bootstrap admin created 2026-11-30 |
+| FR-1.1.4 | Session ends after 20 minutes idle (server and client) | M | done | `src/lib/supabase/proxy.ts`, `session-activity.ts`, `page.tsx` | `tests/proxy.test.ts` |
+| FR-1.1.5 | Successful and failed sign-ins are audited | M | done | `sign-in.service.ts` | live: `SIGN_IN` and `SIGN_IN_FAILED` rows written |
+| FR-1.1.6 | `last_login_at` updated | M | done | `sign-in.service.ts` | live: set on admin sign-in |
 | **UC-1.2 Manage Users and Roles** |
 | FR-1.2.1 | Administrator lists users | M | partial | `src/app/api/users/route.ts` | |
 | FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | not started | | |
@@ -144,14 +144,14 @@ Google integration, no sync, no report generation.
 | NFR-PE-04 | Drive changes visible within 15 min | not started | |
 | NFR-PE-05 | Initial scan of 500 files < 10 min | not started | |
 | NFR-PE-06 | 10 concurrent users | not started | |
-| NFR-SE-01 | Only active accounts in the configured domain | partial | |
+| NFR-SE-01 | Only active accounts in the configured domain | done | callback + `requireActiveProfile` + RLS helpers ignore inactive profiles |
 | NFR-SE-02 | Permissions enforced in API **and** RLS | partial | RLS on every table (WP1, pgTAP per role); API side per use case |
 | NFR-SE-03 | Google credentials never reach the browser | not started | |
 | NFR-SE-04 | HTTPS everywhere | not started | Vercel default in production |
 | NFR-SE-05 | Audit log append-only | done | trigger blocks UPDATE/DELETE/TRUNCATE for every role incl. service_role; pgTAP |
 | NFR-SE-06 | Narrowest Google scopes | not started | |
 | NFR-SE-07 | RA 10173: minimal personal data; only staff/admin export | not started | |
-| NFR-SE-08 | 20-minute session timeout | partial | client only |
+| NFR-SE-08 | 20-minute session timeout | done | server (proxy cookie) + client timer; `tests/proxy.test.ts` |
 | NFR-RE-01 | Failed sync keeps the old token | not started | |
 | NFR-RE-02 | Codes never duplicated | done | unique constraint + atomic upsert; 500 parallel codes, 500 unique (`code-concurrency.sh`) |
 | NFR-RE-03 | Files never deleted or moved | not started | |
@@ -183,4 +183,5 @@ production deployment hardening, final wireframe polish.
 | WP | Branch | Status |
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
-| WP1 Database as code | `feature/db-migrations` | done: 4 migrations pushed to `bpdeiggswlzwjqznbkyw`; 51 pgTAP checks + concurrency test pass locally; types regenerated from the linked project. pgTAP not yet run on the hosted project (CLI requires explicit consent) |
+| WP2 Auth, RBAC, audit | `feature/auth-rbac` | done: verified live with the bootstrap admin and a refused second account. Found and fixed an invalid `SUPABASE_SECRET_KEY` in `.env.local` (replaced by the user) |
+| WP1 Database as code | `feature/db-migrations` | done: 4 migrations pushed to `bpdeiggswlzwjqznbkyw`; 51 pgTAP checks + concurrency test pass locally; types regenerated from the linked project. pgTAP on the hosted project could not run: the CLI's hosted runner does not expose pgTAP functions (`plan()` missing). Same migrations pass locally |
