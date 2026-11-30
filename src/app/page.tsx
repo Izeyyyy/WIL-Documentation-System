@@ -5,8 +5,11 @@ import LoginForm, { INACTIVITY_MINUTES } from "@/modules/login/LoginForm";
 import Dashboard from "@/modules/dashboard/Dashboard";
 import MasterList from "@/modules/masterlist/MasterList";
 import ReviewNewDocuments from "@/modules/review/ReviewNewDocument";
+import IncompleteRecords from "@/modules/incomplete/IncompleteRecords";
 
-type Page = "dashboard" | "masterlist" | "review";
+type Page = "dashboard" | "masterlist" | "review" | "incomplete";
+
+const PAGES: Page[] = ["dashboard", "masterlist", "review", "incomplete"];
 
 export default function Home() {
   // undefined = still checking the session, null = signed out.
@@ -44,12 +47,10 @@ export default function Home() {
     };
   }, [me]);
 
-  // `p` is optional so this is assignable to both `() => void`
-  // and `(page: string) => void` prop types.
+  // Ignores keys for pages that don't exist yet (generate, templates, users, ...).
   const navigate = (p?: string) => {
-    if (p === "dashboard" || p === "masterlist" || p === "review") {
-      setPage(p);
-    }
+    if (p === undefined) return;
+    if ((PAGES as string[]).includes(p)) setPage(p as Page);
   };
 
   if (me === undefined) return null;
@@ -59,6 +60,9 @@ export default function Home() {
 
   if (page === "review") {
     return <ReviewNewDocuments role={role} onNavigate={navigate} />;
+  }
+  if (page === "incomplete") {
+    return <IncompleteRecords role={role} onNavigate={navigate} />;
   }
   if (page === "masterlist") {
     return <MasterList role={role} onNavigate={navigate} />;
