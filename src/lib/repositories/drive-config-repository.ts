@@ -5,18 +5,18 @@ import type { DriveConfig } from "@/types/drive-config";
 
 export type CreateDriveConfigData = Pick<
   DriveConfig,
-  | "shared_drive_id"
-  | "shared_drive_name"
-  | "auth_mode"
+  | "root_id"
+  | "root_name"
+  | "drive_mode"
   | "configured_by"
 >;
 
 export type UpdateDriveConfigData = Partial<
   Pick<
     DriveConfig,
-    | "shared_drive_id"
-    | "shared_drive_name"
-    | "auth_mode"
+    | "root_id"
+    | "root_name"
+    | "drive_mode"
     | "poll_interval_minutes"
     | "start_page_token"
     | "last_synced_at"

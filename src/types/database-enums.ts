@@ -8,6 +8,6 @@ export type RecordStatus = DbEnums["record_status"];
 export type RegistrationStatus = DbEnums["reg_status"];
 export type CodeStatus = DbEnums["code_status"];
 export type SyncTrigger = DbEnums["sync_trigger"];
-export type AuthMode = DbEnums["auth_mode"];
+export type DriveMode = DbEnums["drive_mode"];
 export type MatchTarget = DbEnums["match_target"];
 export type FieldSource = DbEnums["field_source"];

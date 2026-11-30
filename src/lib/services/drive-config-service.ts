@@ -61,8 +61,8 @@ export async function modifyDriveConfig(
 
   // A different Drive invalidates the old Drive's change token and sync time.
   if (
-    updates.shared_drive_id !== undefined &&
-    updates.shared_drive_id !== existingConfig.shared_drive_id
+    updates.root_id !== undefined &&
+    updates.root_id !== existingConfig.root_id
   ) {
     updates.start_page_token = null;
     updates.last_synced_at = null;

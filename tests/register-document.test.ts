@@ -1,60 +1,64 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 
-const rpcResult = { data: null, error: { message: "boom" } };
-const deletedDriveFiles: string[] = [];
+let rpcResult: { data: unknown; error: { code?: string; message: string } | null } = { data: null, error: null };
+const rpcCalls: [string, Record<string, unknown>][] = [];
 
-const fakeSupabase = {
-  from: (table: string) => ({
-    select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { code: "X" }, error: null }) }) }) }),
-    insert: async () => ({ error: null }),
-    delete: () => ({
-      eq: async (_column: string, value: string) => {
-        if (table === "drive_files") deletedDriveFiles.push(value);
-        return { error: null };
+mock.module("@/lib/supabase/server", {
+  namedExports: {
+    createClient: async () => ({
+      rpc: async (name: string, args: Record<string, unknown>) => {
+        rpcCalls.push([name, args]);
+        return rpcResult;
       },
     }),
-  }),
-  rpc: async () => rpcResult,
-};
-
-mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fakeSupabase } });
+  },
+});
 mock.module("@/lib/services/authorization-service", { namedExports: { requireRole: async () => ({ id: "staff-1" }) } });
 
-const { registerDocument } = await import("@/lib/services/document-registration.service");
 const { POST } = await import("@/app/api/documents/register/route");
 
-const input = {
-  driveFileId: "drive-1", name: "a.pdf", mimeType: "application/pdf", sizeBytes: 10,
-  webViewLink: "https://drive.google.com/file/d/drive-1/view", title: "A",
-  categoryCode: "CAT", purposeCode: "PUR", year: 2026,
-};
-
-test("Drive row is removed when code generation fails", async () => {
-  const errorLog = mock.method(console, "error", () => {});
-  await assert.rejects(registerDocument(input, "staff-1"), { statusCode: 500 });
-  errorLog.mock.restore();
-  assert.deepEqual(deletedDriveFiles, ["drive-1"]);
-});
-
-function post(webViewLink: string) {
-  return POST(new Request("https://app.test/api/documents/register", {
-    method: "POST",
-    body: JSON.stringify({ ...input, webViewLink }),
-  }));
+function post(body: unknown) {
+  return POST(new Request("https://app.test/api/documents/register", { method: "POST", body: JSON.stringify(body) }));
 }
 
-test("webViewLink must be an https Google Drive/Docs URL", async () => {
+const valid = { driveFileId: "drive-1", categoryCode: "EVT", purposeCode: "A0" };
+
+test("registration calls register_document with a confirmed code", async () => {
+  rpcResult = { data: { id: "d1", document_code: "WIL-EVT-A0-2026-001" }, error: null };
+  const res = await post({ ...valid, title: "Launch" });
+  assert.equal(res.status, 201);
+  assert.deepEqual(rpcCalls.at(-1), ["register_document", {
+    p_drive_file_id: "drive-1", p_category: "EVT", p_purpose: "A0", p_code_status: "confirmed",
+    p_title: "Launch", p_description: undefined, p_document_date: undefined,
+  }]);
+});
+
+test("client-supplied file metadata and malformed codes are rejected", async () => {
   for (const bad of [
-    "javascript:alert(1)",
-    "http://drive.google.com/file/d/x",
-    "https://evil.com/drive.google.com",
-    "https://drive.google.com.evil.com/x",
+    { ...valid, mimeType: "application/pdf" },
+    { ...valid, webViewLink: "javascript:alert(1)" },
+    { ...valid, categoryCode: "evt" },
+    { ...valid, purposeCode: "D1" },
+    { ...valid, documentDate: "31/12/2026" },
   ]) {
-    assert.equal((await post(bad)).status, 400, bad);
+    assert.equal((await post(bad)).status, 400, JSON.stringify(bad));
   }
-  // A valid link passes validation (it then fails later at the mocked code generator, not with 400).
+});
+
+test("database rule errors keep their message and map to HTTP status", async () => {
+  rpcResult = { data: null, error: { code: "22023", message: "Excluded or removed files cannot be registered." } };
+  let res = await post(valid);
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).message, "Excluded or removed files cannot be registered.");
+
+  rpcResult = { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
+  res = await post(valid);
+  assert.equal(res.status, 409);
+  assert.doesNotMatch((await res.json()).message, /violates/);
+
   const errorLog = mock.method(console, "error", () => {});
-  assert.notEqual((await post("https://docs.google.com/document/d/x/edit")).status, 400);
+  rpcResult = { data: null, error: { code: "XX000", message: "internal" } };
+  assert.equal((await post(valid)).status, 500);
   errorLog.mock.restore();
 });
