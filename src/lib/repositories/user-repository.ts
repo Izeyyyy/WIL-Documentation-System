@@ -1,6 +1,7 @@
 
 import { createRepositoryClient, getPage } from "./base-repository";
 import { ApiError } from "@/lib/utils/api-error";
+import { fromDbError } from "@/lib/utils/db-error";
 import type { UserProfile } from "@/types/user";
 import type { UserRole } from "@/types/database-enums";
 
@@ -46,6 +47,7 @@ export async function getUserById(
 }
 
 export type UpdateUserData = {
+  full_name?: string | null;
   role?: UserRole;
   is_active?: boolean;
 };
@@ -64,14 +66,8 @@ export async function updateUser(
     .select(USER_COLUMNS)
     .maybeSingle();
 
-  if (error) {
-    console.error("User profile update failed:", error);
-
-    throw new ApiError(
-      "Failed to update user profile.",
-      500
-    );
-  }
+  // Keeps database rule messages, e.g. the last-Administrator guard.
+  if (error) throw fromDbError(error, "Failed to update user profile.");
 
   return data as UserProfile | null;
 }
