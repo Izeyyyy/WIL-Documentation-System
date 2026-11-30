@@ -60,6 +60,17 @@ export default function Home() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [view, setView] = useState<{ page: string; params: Params }>({ page: "dashboard", params: {} });
 
+  // Redirects (e.g. the Google OAuth callback) open a page with ?view=<page>&<params>.
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search);
+    const page = search.get("view");
+    if (!page) return;
+    search.delete("view");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL on load
+    setView({ page, params: Object.fromEntries(search) });
+    window.history.replaceState({}, "", window.location.pathname);
+  }, []);
+
   useEffect(() => {
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
