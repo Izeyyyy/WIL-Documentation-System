@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { registerDocument } from "@/lib/services/document-registration.service";
+import { writeCodeNow } from "@/lib/services/document.service";
 import { requireRole } from "@/lib/services/authorization-service";
 import { ApiError } from "@/lib/utils/api-error";
 import { successResponse } from "@/lib/utils/api-response";
@@ -17,7 +18,7 @@ const requestSchema = z.strictObject({
 
 export async function POST(request: Request) {
   try {
-    await requireRole(["staff", "admin"]);
+    const user = await requireRole(["staff", "admin"]);
 
     const body = await request.json().catch(() => {
       throw new ApiError("Request body must be valid JSON.", 400);
@@ -28,7 +29,8 @@ export async function POST(request: Request) {
     }
 
     const document = await registerDocument(parsed.data);
-    return successResponse(document, "Document registered.", 201);
+    const codeWritten = await writeCodeNow(document, user.id);
+    return successResponse({ document, codeWritten }, `Registered as ${document.document_code}.`, 201);
   } catch (error) {
     return handleApiError(error);
   }

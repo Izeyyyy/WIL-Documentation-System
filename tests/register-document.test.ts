@@ -15,6 +15,7 @@ mock.module("@/lib/supabase/server", {
   },
 });
 mock.module("@/lib/services/authorization-service", { namedExports: { requireRole: async () => ({ id: "staff-1" }) } });
+mock.module("@/lib/services/document.service", { namedExports: { writeCodeNow: async () => true } });
 
 const { POST } = await import("@/app/api/documents/register/route");
 

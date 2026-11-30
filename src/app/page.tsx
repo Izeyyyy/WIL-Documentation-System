@@ -12,6 +12,7 @@ import UsersAndRoles from "@/modules/components/UsersAndRoles";
 import ReferenceCode from "@/modules/components/ReferenceCode";
 import DriveConnections from "@/modules/driveconnections/DriveConnections";
 import AuditLog from "@/modules/auditlog/AuditLog";
+import DocumentDetail from "@/modules/document/DocumentDetail";
 import { ROLE_LABELS } from "@/modules/lib/api";
 
 type Role = "admin" | "staff" | "viewer";
@@ -44,7 +45,7 @@ type ModuleProps = {
 const MODULES: Record<string, React.ComponentType<ModuleProps>> = {
   dashboard: Dashboard,
   masterlist: MasterList,
-  document: MasterList,
+  document: DocumentDetail,
   review: ReviewNewDocuments,
   incomplete: IncompleteRecords,
   generate: GenerateReport,

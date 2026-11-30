@@ -85,22 +85,22 @@ Google integration, no sync, no report generation.
 | **UC-2.2 Register and Code Document** |
 | FR-2.2.1 | Active rules in priority order classify by name or folder path | M | done | `classify_file`, `auto_register_file` | pgTAP; live: no rules seeded, so all 12 files queued (expected) |
 | FR-2.2.2 | Title from file name, year from creation date (Asia/Manila) | M | done | `register_document` (title from name, year in Asia/Manila) | pgTAP |
-| FR-2.2.3 | Atomic code `[OFFICE]-[CAT]-[PUR]-[YEAR]-[SEQ]`, provisional, max 999 | M | partial | `generate_document_code`, `register_document` | `supabase/tests/database.test.sql`, `supabase/tests/code-concurrency.sh` |
-| FR-2.2.4 | Code written to `appProperties`; failed write flagged and retried next sync | M | partial | `writePendingCodes` + `pending_app_properties` | `tests/sync-engine.test.ts`; live write not yet exercised (no registered files yet) |
-| FR-2.2.5 | Required fields checked on registration | M | not started | | |
+| FR-2.2.3 | Atomic code `[OFFICE]-[CAT]-[PUR]-[YEAR]-[SEQ]`, provisional, max 999 | M | done | `generate_document_code`, `register_document`, `auto_register_file` | pgTAP, `code-concurrency.sh`; live: provisional codes issued by rule, confirmed codes by Register |
+| FR-2.2.4 | Code written to `appProperties`; failed write flagged and retried next sync | M | done | `writeCodeNow` (immediate), `writePendingCodes` (each sync retries pending/failed writes) | `tests/documents.test.ts`, `tests/sync-engine.test.ts`; live (`scripts/dev-session.mjs`, test folder): `scripts/check-app-properties.mts` PASS, 4/4 codes on Drive, names unchanged |
+| FR-2.2.5 | Required fields checked on registration | M | done | `compute_completeness` trigger on insert | pgTAP |
 | FR-2.2.6 | Unmatched files go to Needs Classification | M | done | `auto_register_file` leaves unmatched files `unclassified` | pgTAP; live: 12 queued |
-| FR-2.2.7 | Confirm, Register (queued file), Correct (retire + reissue, never reuse) | M | not started | | |
+| FR-2.2.7 | Confirm, Register (queued file), Correct (retire + reissue, never reuse) | M | done | `api/documents/register`, `api/documents/[id]/confirm` (correct when category/purpose change), `ReviewNewDocument.jsx` | `tests/documents.test.ts`, pgTAP; live (`scripts/dev-session.mjs`, test folder): register 201 / again 409, confirm, correct retired `WIL-EVT-A2-2026-002` → `WIL-ADM-B2-2026-001` |
 | FR-2.2.8 | Excluded folders never registered | M | done | `sync_refresh_tree` exclusion propagation, `auto_register_file` | `sync.test.sql` (nested excluded folder, rule match still not coded); test folder has no sub-folders |
 | **UC-2.3 Update Document Record** |
-| FR-2.3.1 | Edit title, description, document date, category, purpose | M | not started | | |
-| FR-2.3.2 | Confirmed code kept on category/purpose change with warning; provisional redirected to review | M | not started | | |
-| FR-2.3.3 | Completeness recalculated after every edit | M | not started | | |
-| FR-2.3.4 | Concurrent edits detected via `updated_at` | M | not started | | |
-| FR-2.3.5 | History tab from audit logs | M | not started | | |
+| FR-2.3.1 | Edit title, description, document date, category, purpose | M | done | `PATCH api/documents/[id]`, `DocumentDetail.jsx` Edit tab | live (`scripts/dev-session.mjs`, test folder): staff 200, viewer 403 |
+| FR-2.3.2 | Confirmed code kept on category/purpose change with warning; provisional redirected to review | M | done | `guard_document_code` trigger; edit form warning and review link | pgTAP; live (`scripts/dev-session.mjs`, test folder): confirmed code kept after FIN/C1 reclassification; provisional reclassification 403 with guidance |
+| FR-2.3.3 | Completeness recalculated after every edit | M | done | `compute_completeness` trigger | pgTAP; live (`scripts/dev-session.mjs`, test folder): fix made the record complete |
+| FR-2.3.4 | Concurrent edits detected via `updated_at` | M | done | `updateDocument` (`.eq('updated_at')`), `confirm_document`/`correct_document_code` checks | `tests/documents.test.ts`; live (`scripts/dev-session.mjs`, test folder): stale edit 409 |
+| FR-2.3.5 | History tab from audit logs | M | done | `api/documents/[id]/history`, History tab | live (`scripts/dev-session.mjs`, test folder): INSERT (System) → correction → reclassification with old/new values |
 | **UC-2.4 Review Incomplete Records** (Should) |
-| FR-2.4.1 | List incomplete records with missing-field tags, filter by category or field | S | not started | | |
-| FR-2.4.2 | Fix opens the edit form | S | not started | | |
-| FR-2.4.3 | Empty state "All registered records are complete." | S | partial | UI text only | |
+| FR-2.4.1 | List incomplete records with missing-field tags, filter by category or field | S | done | `incomplete_documents` view, `api/documents/incomplete`, `IncompleteRecords.jsx` | live (`scripts/dev-session.mjs`, test folder): requiring description for EVT listed 1 record with tag; viewer 403 |
+| FR-2.4.2 | Fix opens the edit form | S | done | Fix → `DocumentDetail` Edit tab | live (`scripts/dev-session.mjs`, test folder): fix cleared it |
+| FR-2.4.3 | Empty state "All registered records are complete." | S | done | `AllCompleteBanner` when the list is empty and unfiltered | live (`scripts/dev-session.mjs`, test folder): 0 records |
 | **UC-3.1 Search and Filter** |
 | FR-3.1.1 | Search by exact/prefix code, title, description (tsvector + btree) | M | not started | | |
 | FR-3.1.2 | Filter by category, purpose, document date, registration date, status | M | not started | | |
@@ -183,6 +183,8 @@ production deployment hardening, final wireframe polish.
 | WP | Branch | Status |
 |---|---|---|
 | WP0 Baseline | `chore/baseline` | done |
+| WP5 Incremental sync | `feature/drive-sync` | done: pg_cron job (every 5 min, due by interval) and Vault invoke secrets on the project; scheduled run pending first due tick |
+| WP6 Review, update, incomplete | `feature/review-documents` | done: verified live including Drive appProperties read-back. Test rule `FOUND-U` (EVT/A2) left active in the dev project |
 | WP4 Google connection and initial scan | `feature/drive-connection` | done: connected live with the WIL OAuth client (the first `.env.local` client was another project, "PhishMeNot"; replaced by the user). Initial scan of the test folder: 12 files. `sync-drive` Edge Function deployed (it runs the scan) |
 | WP3 Administration screens | `feature/admin-users`, `feature/admin-reference-codes`, `feature/admin-audit-log` | done: verified per role against the real project. Audit date filters now use Manila office days. Test data left behind: inactive category `ZZQ`, its inactive rule, `e2e-*@example.com` profiles |
 | WP2 Auth, RBAC, audit | `feature/auth-rbac` | done: verified live with the bootstrap admin and a refused second account. Found and fixed an invalid `SUPABASE_SECRET_KEY` in `.env.local` (replaced by the user) |
