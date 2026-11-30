@@ -982,6 +982,7 @@ export type Database = {
         }[]
       }
       get_drive_refresh_token: { Args: never; Returns: string }
+      invoke_scheduled_sync: { Args: never; Returns: number }
       is_admin: { Args: never; Returns: boolean }
       is_staff_or_admin: { Args: never; Returns: boolean }
       is_system: { Args: never; Returns: boolean }
@@ -1084,6 +1085,11 @@ export type Database = {
         Args: { p_email: string; p_token: string }
         Returns: undefined
       }
+      set_sync_invoke_secrets: {
+        Args: { p_key: string; p_url: string }
+        Returns: undefined
+      }
+      sync_due: { Args: never; Returns: boolean }
       sync_mark_missing: {
         Args: { p_run_id: number; p_seen: string[] }
         Returns: number

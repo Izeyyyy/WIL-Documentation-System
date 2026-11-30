@@ -1,7 +1,7 @@
 -- Run with: supabase test db   (runs as postgres = system caller)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(19);
 
 update public.drive_config set root_id = 'root', drive_mode = 'folder', excluded_folder_ids = array['priv'], start_page_token = 'old' where id = 1;
 insert into public.classification_rules (pattern, match_on, category_code, purpose_code) values ('report', 'filename', 'EVT', 'A2');
@@ -50,6 +50,14 @@ select is((select start_page_token from public.drive_config), 'old', 'failed run
 select public.begin_sync_run('manual') as run2 \gset
 select public.finish_sync_run(:run2, true, 'new-token', null, null);
 select is((select start_page_token from public.drive_config), 'new-token', 'successful run stores the new token');
+
+-- Scheduler: due only when connected and no run started within the interval.
+update public.drive_config set status = 'connected', poll_interval_minutes = 15 where id = 1;
+select is(public.sync_due(), false, 'not due right after a run');
+update public.sync_runs set started_at = now() - interval '16 minutes';
+select is(public.sync_due(), true, 'due once the interval has passed');
+update public.drive_config set status = 'needs_reconnect' where id = 1;
+select is(public.sync_due(), false, 'never due while the connection needs an Administrator');
 
 select * from finish();
 rollback;
