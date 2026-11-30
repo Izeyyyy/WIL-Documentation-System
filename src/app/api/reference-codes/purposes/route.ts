@@ -1,44 +1,26 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
 import { requireRole } from "@/lib/services/authorization-service";
-import { getReferencePurposes } from "@/lib/services/reference-codes.service";
-import { ApiError } from "@/lib/utils/api-error";
+import { purposeCreateSchema, createPurpose, getReferencePurposes, parse } from "@/lib/services/reference-codes.service";
+import { readJson } from "@/lib/utils/read-json";
+import { successResponse } from "@/lib/utils/api-response";
+import { handleApiError } from "@/lib/utils/handle-api-error";
 
-const querySchema = z.object({
-  categoryCode: z.string().trim().min(1).optional(),
-});
-
+// ?all=1 includes inactive codes (Administrators managing codes); everyone else gets active ones.
 export async function GET(request: Request) {
   try {
-    await requireRole(["admin", "staff", "viewer"]);
-
-    const { searchParams } = new URL(request.url);
-    const parsed = querySchema.safeParse({
-      // *Id names kept for existing callers; the values are codes.
-      categoryCode: searchParams.get("categoryCode") ?? searchParams.get("categoryId") ?? undefined,
-    });
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { data: null, error: "Invalid categoryCode query parameter." },
-        { status: 400 }
-      );
-    }
-
-    const data = await getReferencePurposes(parsed.data.categoryCode);
-    return NextResponse.json({ data, error: null });
+    const all = new URL(request.url).searchParams.get("all") === "1";
+    await requireRole(all ? ["admin"] : ["admin", "staff", "viewer"]);
+    return successResponse(await getReferencePurposes(all), "Purposes retrieved.");
   } catch (error) {
-    if (error instanceof ApiError) {
-      return NextResponse.json(
-        { data: null, error: error.message },
-        { status: error.statusCode }
-      );
-    }
+    return handleApiError(error);
+  }
+}
 
-    console.error("Unexpected reference purposes API error:", error);
-    return NextResponse.json(
-      { data: null, error: "An unexpected error occurred." },
-      { status: 500 }
-    );
+export async function POST(request: Request) {
+  try {
+    await requireRole(["admin"]);
+    const input = parse(purposeCreateSchema, await readJson(request));
+    return successResponse(await createPurpose(input), "Purpose added.", 201);
+  } catch (error) {
+    return handleApiError(error);
   }
 }
