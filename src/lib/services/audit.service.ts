@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ApiError } from "@/lib/utils/api-error";
 import type { Json } from "@/types/database.types";
 import type { AuditAction, AuditLog } from "@/types/audit";
@@ -20,9 +21,14 @@ export type AuditLogFilters = {
   to?: string;
 };
 
+/**
+ * Writes an application event (sign-in, export, sync, report). Data changes are audited by
+ * database triggers instead. Uses the service role because users have no INSERT policy on
+ * audit_logs; failures are logged, never thrown, so the audited action itself is not undone.
+ */
 export async function logAudit(input: LogAuditInput): Promise<void> {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
     const { error } = await supabase.from("audit_logs").insert({
       actor_id: input.actorId,
       action: input.action,
