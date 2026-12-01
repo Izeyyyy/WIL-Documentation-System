@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/services/audit.service";
 import { ApiError } from "@/lib/utils/api-error";
 import type { Database } from "@/types/database.types";
+import { computeMissingFields } from "@/lib/services/incomplete-records.service";
 
 type DocumentInsert = Database["public"]["Tables"]["documents"]["Insert"];
 type DriveFileInsert = Database["public"]["Tables"]["drive_files"]["Insert"];
@@ -108,6 +109,30 @@ export async function registerDocument(
     }
 
     const generatedCode = generatedCodes[0];
+    const { data: requiredRules, error: rulesError } = await supabase
+      .from("required_field_rules")
+      .select("*")
+      .eq("category_code", input.categoryCode)
+      .eq("is_required", true);
+
+    if (rulesError) {
+      throw new ApiError("Failed to retrieve required field rules.", 500);
+    }
+
+    const missingFields = computeMissingFields(
+      {
+        drive_file_id: input.driveFileId,
+        title: input.title,
+        category_code: input.categoryCode,
+        purpose_code: input.purposeCode,
+        doc_year: input.year,
+        office_code: input.officeCode ?? null,
+        description: null,
+        document_date: null,
+      } as DocumentRecord,
+      requiredRules ?? []
+    );
+
     const document: DocumentInsert = {
       drive_file_id: input.driveFileId,
       title: input.title,
@@ -119,6 +144,8 @@ export async function registerDocument(
       sequence_no: generatedCode.seq,
       code_status: "confirmed",
       registered_by: actorId,
+      missing_fields: missingFields,
+      record_status: missingFields.length > 0 ? "incomplete" : "complete",
     };
     const { data, error: documentInsertError } = await supabase
       .from("documents")
