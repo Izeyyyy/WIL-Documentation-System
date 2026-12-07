@@ -1,5 +1,5 @@
 /* Shared by the administration, drive and document screens. Same tokens as the other modules. */
-.page { max-width: 1240px; }
+.page { max-width: 100%; }
 .titleRow { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .title { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
 .subtitle { margin: 0; color: #555; font-size: 15px; }
