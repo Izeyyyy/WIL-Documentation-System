@@ -10,6 +10,7 @@ import GenerateReport from "@/modules/generate/GenerateReport";
 import ReportTemplates from "@/modules/templates/ReportTemplates";
 import UsersAndRoles from "@/modules/usersandroles/UsersAndRoles";
 import AuditLog from "@/modules/auditlog/AuditLog";
+import ReferenceCodes from "@/modules/codes/ReferenceCodes";
 
 type Page =
   | "dashboard"
@@ -19,7 +20,8 @@ type Page =
   | "generate"
   | "templates"
   | "users"
-  | "audit";
+  | "audit"
+  | "codes";
 
 const PAGES: Page[] = [
   "dashboard",
@@ -30,6 +32,7 @@ const PAGES: Page[] = [
   "templates",
   "users",
   "audit",
+  "codes",
 ];
 
 type Me = { role: string; name?: string; email?: string; [key: string]: unknown };
@@ -42,16 +45,10 @@ const ROLE_LABELS: Record<string, string> = {
 
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "touchstart"];
 
-// Dev only: set NEXT_PUBLIC_SKIP_LOGIN=true in .env.local to skip the login screen.
-const SKIP_LOGIN = process.env.NEXT_PUBLIC_SKIP_LOGIN === "true";
-const DEV_ROLE = process.env.NEXT_PUBLIC_DEV_ROLE === "staff" ? "staff" : "admin";
-
 export default function Home() {
   const [page, setPage] = useState<Page>("dashboard");
-  const [me, setMe] = useState<Me | null>(
-    SKIP_LOGIN ? { role: DEV_ROLE, name: "Dev User" } : null
-  );
-  const [loading, setLoading] = useState(!SKIP_LOGIN);
+  const [me, setMe] = useState<Me | null>(null);
+  const [loading, setLoading] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function navigate(p?: string) {
@@ -61,7 +58,6 @@ export default function Home() {
 
   // 1. Check the session once on mount.
   useEffect(() => {
-    if (SKIP_LOGIN) return;
     let cancelled = false;
     fetch("/api/auth/me", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
@@ -91,7 +87,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!me || SKIP_LOGIN) return;
+    if (!me) return;
 
     const reset = () => {
       if (timer.current) clearTimeout(timer.current);
@@ -130,6 +126,8 @@ export default function Home() {
     return <UsersAndRoles role={role} user={user} onNavigate={navigate} />;
   if (page === "audit")
     return <AuditLog role={role} user={user} onNavigate={navigate} />;
+  if (page === "codes")
+    return <ReferenceCodes role={role} user={user} onNavigate={navigate} />;
 
   return <Dashboard role={role} user={user} onNavigate={navigate} />;
 }
