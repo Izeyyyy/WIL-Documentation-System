@@ -1,140 +1,108 @@
 "use client";
 
 import { useState } from "react";
-import AppShell from "../components/AppShell";
-import Status from "../components/Status";
-import { downloadCsv, formatDateTime, query, useApi } from "../lib/api";
-import styles from "@/Assets/css/Admin.module.css";
+import Sidebar from "../components/Sidebard";
+import TopBar from "../components/TopBar";
+import { AuditFilters, AuditTable, EventDetails } from "../components/AuditParts";
+import shell from "@/Assets/css/Dashboard.module.css";
+import styles from "@/Assets/css/AuditLog.module.css";
 
-// Row changes come from database triggers (INSERT/UPDATE/DELETE on a table); the rest are app events.
-const ACTIONS = [
-  "INSERT", "UPDATE", "DELETE", "SIGN_IN", "SIGN_IN_FAILED", "SIGN_OUT", "FILE_EXCLUDED",
-  "AUDIT_LOG_EXPORTED", "DOCUMENTS_EXPORTED", "DRIVE_CONNECTED", "DRIVE_CONNECTION_FAILED",
-  "SYNC_RUN", "APP_PROPERTIES_WRITE_FAILED", "REPORT_GENERATED", "REPORT_FAILED",
-];
-const ENTITIES = [
-  "auth", "profiles", "documents", "drive_files", "drive_config", "categories", "purposes",
-  "required_field_rules", "classification_rules", "report_templates", "template_fields",
-  "generated_reports", "sync_runs", "audit_logs",
-];
-const EMPTY = { from: "", to: "", actorId: "", action: "", entityType: "" };
+const PAGE_SIZE = 8;
 
-function Changes({ oldValues, newValues }) {
-  if (!oldValues && !newValues) return "—";
-  return (
-    <pre className={styles.json}>
-      {oldValues && <>Old: {JSON.stringify(oldValues, null, 1)}{"\n"}</>}
-      {newValues && <>New: {JSON.stringify(newValues, null, 1)}</>}
-    </pre>
+export default function AuditLog({ role = "admin", user = {}, data = {}, onNavigate = () => {} }) {
+  const { events = [], filterOptions = {}, onExport } = data;
+
+  const [filters, setFilters] = useState({ range: "", user: "", action: "", entity: "" });
+  const [pageNo, setPageNo] = useState(0);
+  const [selectedId, setSelectedId] = useState(null);
+
+  const filtered = events.filter(
+    (e) =>
+      (!filters.user || e.user === filters.user) &&
+      (!filters.action || e.action === filters.action) &&
+      (!filters.entity || e.entity === filters.entity)
   );
-}
 
-/** UC-1.3 View Audit Logs (Administrator only). */
-export default function AuditLog({ role, user, onNavigate }) {
-  const [filters, setFilters] = useState(EMPTY);
-  const [page, setPage] = useState(1);
-  const [exportError, setExportError] = useState(null);
-  const [exporting, setExporting] = useState(false);
-  const { data, error, loading, reload } = useApi(`/api/audit-logs${query({ ...filters, page })}`);
-  const users = useApi("/api/users?page=1");
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(pageNo, pages - 1);
+  const visible = filtered.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
+  const selected = events.find((e) => e.id === selectedId) || null;
 
-  const change = (key, value) => {
-    setFilters((f) => ({ ...f, [key]: value }));
-    setPage(1);
-  };
-
-  async function exportCsv() {
-    setExporting(true);
-    setExportError(null);
-    try {
-      await downloadCsv(`/api/audit-logs/export${query(filters)}`, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`);
-    } catch (e) {
-      setExportError(e.message);
-    } finally {
-      setExporting(false);
-    }
+  function setFilter(name, value) {
+    setFilters((f) => ({ ...f, [name]: value }));
+    setPageNo(0);
   }
 
-  const logs = data?.logs ?? [];
-  const pagination = data?.pagination;
+  function exportCsv() {
+    if (onExport) return onExport(filtered);
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [["Date and time", "User", "Action", "Entity", "Details"]].concat(
+      filtered.map((e) => [e.whenFull || e.when, e.user, e.action, e.entity, e.details])
+    );
+    const blob = new Blob([rows.map((r) => r.map(q).join(",")).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "audit-log.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const from = filtered.length === 0 ? 0 : current * PAGE_SIZE + 1;
+  const to = current * PAGE_SIZE + visible.length;
 
   return (
-    <AppShell role={role} user={user} active="audit" section="Administration" page="Audit Log" onNavigate={onNavigate}>
-      <div className={styles.page}>
-        <div className={styles.titleRow}>
-          <div>
-            <h1 className={styles.title}>Audit Log</h1>
-            <p className={styles.subtitle}>Every sign-in and every change to users, codes, documents, templates and the Drive connection. Entries cannot be edited or deleted.</p>
-          </div>
-          <button type="button" className={styles.btnPrimary} onClick={exportCsv} disabled={exporting}>
-            {exporting ? "Exporting…" : "Export CSV"}
-          </button>
-        </div>
+    <div className={shell.shell}>
+      <Sidebar role={role} active="audit" user={user} onNavigate={onNavigate} />
 
-        <div className={styles.card}>
-          <div className={styles.formRow}>
-            <label className={styles.field}>From<input type="date" value={filters.from} onChange={(e) => change("from", e.target.value)} /></label>
-            <label className={styles.field}>To<input type="date" value={filters.to} onChange={(e) => change("to", e.target.value)} /></label>
-            <label className={styles.field}>
-              User
-              <select value={filters.actorId} onChange={(e) => change("actorId", e.target.value)}>
-                <option value="">All users</option>
-                {(users.data?.users ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name || u.email}</option>)}
-              </select>
-            </label>
-            <label className={styles.field}>
-              Action
-              <select value={filters.action} onChange={(e) => change("action", e.target.value)}>
-                <option value="">All actions</option>
-                {ACTIONS.map((a) => <option key={a}>{a}</option>)}
-              </select>
-            </label>
-            <label className={styles.field}>
-              Entity
-              <select value={filters.entityType} onChange={(e) => change("entityType", e.target.value)}>
-                <option value="">All entities</option>
-                {ENTITIES.map((a) => <option key={a}>{a}</option>)}
-              </select>
-            </label>
-            <button type="button" className={styles.btn} onClick={() => { setFilters(EMPTY); setPage(1); }}>Clear filters</button>
-          </div>
-        </div>
-
-        {exportError && <div className={styles.error} role="alert">{exportError}</div>}
-
-        <Status loading={loading && !data} error={error} onRetry={reload} empty={logs.length === 0} emptyText="No activity found for these filters.">
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Changes</th></tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => (
-                  <tr key={log.id}>
-                    <td>{formatDateTime(log.created_at)}</td>
-                    <td>{log.actor_email || (log.actor_id ? log.actor_id : "System")}</td>
-                    <td className={styles.mono}>{log.action}</td>
-                    <td>
-                      {log.entity_type || "—"}
-                      {log.entity_id && <div className={`${styles.mono} ${styles.muted}`}>{log.entity_id}</div>}
-                    </td>
-                    <td><Changes oldValues={log.old_values} newValues={log.new_values} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {pagination && (
-            <div className={styles.pager}>
-              <span>{pagination.totalCount.toLocaleString()} entries · page {pagination.page} of {Math.max(pagination.totalPages, 1)}</span>
-              <span className={styles.pagerBtns}>
-                <button type="button" className={styles.btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                <button type="button" className={styles.btn} disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)}>Next</button>
-              </span>
+      <div className={shell.main}>
+        <TopBar section="Administration" page="Audit Log" user={user} />
+        <main className={shell.content}>
+          <div className={styles.page}>
+            <div className={styles.titleRow}>
+              <div>
+                <h1 className={styles.title}>Audit Log</h1>
+                <p className={styles.subtitle}>
+                  Every sign-in, code change, sync, and report, kept for 2 years.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.exportBtn}
+                onClick={exportCsv}
+                disabled={filtered.length === 0}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Export CSV
+              </button>
             </div>
-          )}
-        </Status>
+
+            <AuditFilters values={filters} options={filterOptions} events={events} onChange={setFilter} />
+
+            <div className={styles.columns}>
+              <div className={styles.left}>
+                <AuditTable events={visible} selectedId={selectedId} onSelect={setSelectedId} />
+                <div className={styles.pager}>
+                  <span>
+                    Showing {from}–{to} of {filtered.length} events
+                  </span>
+                  <div className={styles.pagerBtns}>
+                    <button type="button" disabled={current === 0} onClick={() => setPageNo(current - 1)}>
+                      Previous
+                    </button>
+                    <button type="button" disabled={current >= pages - 1} onClick={() => setPageNo(current + 1)}>
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <EventDetails event={selected} onClose={() => setSelectedId(null)} />
+            </div>
+          </div>
+        </main>
       </div>
-    </AppShell>
+    </div>
   );
 }

@@ -9,6 +9,7 @@ import IncompleteRecords from "@/modules/incomplete/IncompleteRecords";
 import GenerateReport from "@/modules/generate/GenerateReport";
 import ReportTemplates from "@/modules/templates/ReportTemplates";
 import UsersAndRoles from "@/modules/usersandroles/UsersAndRoles";
+import AuditLog from "@/modules/auditlog/AuditLog";
 
 type Page =
   | "dashboard"
@@ -17,7 +18,8 @@ type Page =
   | "incomplete"
   | "generate"
   | "templates"
-  | "users";
+  | "users"
+  | "audit";
 
 const PAGES: Page[] = [
   "dashboard",
@@ -27,6 +29,7 @@ const PAGES: Page[] = [
   "generate",
   "templates",
   "users",
+  "audit",
 ];
 
 type Me = { role: string; name?: string; email?: string; [key: string]: unknown };
@@ -118,6 +121,8 @@ export default function Home() {
     return <ReportTemplates role={role} user={user} onNavigate={navigate} />;
   if (page === "users")
     return <UsersAndRoles role={role} user={user} onNavigate={navigate} />;
+  if (page === "audit")
+    return <AuditLog role={role} user={user} onNavigate={navigate} />;
 
   return <Dashboard role={role} user={user} onNavigate={navigate} />;
 }
