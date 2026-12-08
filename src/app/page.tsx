@@ -12,6 +12,7 @@ import UsersAndRoles from "@/modules/usersandroles/UsersAndRoles";
 import AuditLog from "@/modules/auditlog/AuditLog";
 import ReferenceCodes from "@/modules/codes/ReferenceCodes";
 import DriveConnections from "@/modules/driveconnections/DriveConnections";
+import DocumentDetail from "@/modules/document/DocumentDetail";
 
 type Page =
   | "dashboard"
@@ -23,7 +24,8 @@ type Page =
   | "users"
   | "audit"
   | "codes"
-  | "drive";
+  | "drive"
+  | "document";
 
 const PAGES: Page[] = [
   "dashboard",
@@ -35,7 +37,8 @@ const PAGES: Page[] = [
   "users",
   "audit",
   "codes",
-  "drive"
+  "drive",
+  "document"  
 ];
 
 type Me = { role: string; name?: string; email?: string; [key: string]: unknown };
@@ -58,7 +61,6 @@ export default function Home() {
     if (p === undefined) return;
     if ((PAGES as string[]).includes(p)) setPage(p as Page);
   }
-
 
   
   // 1. Check the session once on mount.
@@ -135,6 +137,8 @@ export default function Home() {
     return <ReferenceCodes role={role} user={user} onNavigate={navigate} />;
   if (page === "drive")
     return <DriveConnections role={role} user={user} onNavigate={navigate} />;
-
+  if (page === "document")
+    return <DocumentDetail role={role} user={user} onNavigate={navigate} />;    
+  
   return <Dashboard role={role} user={user} onNavigate={navigate} />;
 }

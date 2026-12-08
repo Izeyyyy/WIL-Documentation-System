@@ -106,3 +106,26 @@
   flex: none;
   color: #77776f;
 }
+
+.logout {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #77776f;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.logout:hover {
+  color: #111;
+  background: #f1f1ee;
+}
+
+.logout:focus-visible {
+  outline: 2px solid #ffd102;
+}
