@@ -1,0 +1,413 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 794px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ---------- Account row ---------- */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid #e4e4e0;
+  border-radius: 8px;
+}
+
+.g {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 25px;
+  height: 25px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4285f4;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 50%;
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: 2px;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.accountText b {
+  font-size: 13px;
+}
+
+.accountText span {
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smallBtn {
+  height: 32px;
+  margin-left: auto;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* ---------- Chips ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.green { color: #1d6b3a; background: #dff1e5; }
+.red { color: #b3261e; background: #fde8e8; }
+.blue { color: #2c4fa3; background: #e3edff; }
+.grey { color: #333; background: #ececea; }
+
+/* ---------- Form fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+}
+
+.req {
+  color: #c0392b;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+  align-items: start;
+}
+
+.field input,
+.selectWrap select {
+  width: 100%;
+  height: 40px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 15px;
+  color: #111;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+}
+
+.field input::placeholder {
+  color: #999;
+}
+
+.field input:focus-visible,
+.selectWrap select:focus-visible {
+  outline: 2px solid #ffd102;
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.selectWrap select {
+  padding-right: 32px;
+  appearance: none;
+}
+
+.chev {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  pointer-events: none;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.chips:empty {
+  display: none;
+}
+
+.folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 999px;
+}
+
+.folder button {
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.field input.addFolder {
+  height: 34px;
+  font-size: 13px;
+}
+
+/* ---------- Test row and results ---------- */
+.testRow {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+
+.testBtn,
+.syncBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 37px;
+  padding: 0 15px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.syncBtn {
+  height: 35px;
+  background: #fffbe6;
+  border-color: #ffd102;
+}
+
+.testBtn:disabled,
+.syncBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hint {
+  font-size: 12px;
+  color: #777;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 13px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+.ok { color: #1d6b3a; background: #dff1e5; }
+.bad { color: #b3261e; background: #fde8e8; }
+
+/* ---------- Initial scan ---------- */
+.scan {
+  padding: 13px 15px;
+  border: 1px solid #e4e4e0;
+  border-radius: 8px;
+}
+
+.scanTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.scanTop span {
+  font-size: 12px;
+  color: #1d6b3a;
+}
+
+.bar {
+  height: 6px;
+  margin: 10px 0;
+  overflow: hidden;
+  background: #ececea;
+  border-radius: 999px;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: #1d6b3a;
+  border-radius: 999px;
+}
+
+.scanNote {
+  margin: 0;
+  font-size: 12px;
+  color: #777;
+}
+
+/* ---------- Bottom buttons ---------- */
+.btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.cancelBtn,
+.saveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cancelBtn {
+  background: #fff;
+  border: 1px solid #dcdcd8;
+}
+
+.saveBtn {
+  background: #ffd102;
+  border: 1px solid #ffd102;
+}
+
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cancelBtn:focus-visible,
+.saveBtn:focus-visible,
+.testBtn:focus-visible,
+.syncBtn:focus-visible,
+.smallBtn:focus-visible {
+  outline: 2px solid #ffd102;
+  outline-offset: 2px;
+}
+
+/* ---------- Sync history ---------- */
+.historyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+}
+
+.stat {
+  padding: 11px 13px;
+  border: 1px solid #e4e4e0;
+  border-radius: 8px;
+}
+
+.stat > span {
+  font-size: 12px;
+  color: #666;
+}
+
+.stat p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+
+.stat b {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.table {
+  border: 1px solid #e4e4e0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.5fr 1.5fr 0.8fr 0.8fr 0.8fr;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 13px;
+  border-top: 1px solid #e4e4e0;
+}
+
+.head {
+  min-height: 40px;
+  color: #555;
+  background: #f1f1ee;
+  border-top: 0;
+}
+
+.empty {
+  margin: 0;
+  padding: 40px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #888;
+}
+
+.footnote {
+  margin: 0;
+  font-size: 12px;
+  color: #777;
+}
+
+@media (max-width: 700px) {
+  .pair,
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}

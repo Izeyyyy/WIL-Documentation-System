@@ -3,43 +3,17 @@
 import { useState } from "react";
 import styles from "@/Assets/css/TemplateParts.module.css";
 
-const DEFAULT_SOURCES = ["User input", "Reference codes", "Document records"];
-
-// Starter choices for the dropdowns, taken from the design. Pass `options` to the page
-// (from your database or Google Drive) to replace any of these lists.
-const DEFAULT_OPTIONS = {
-  docTemplates: [
-    "WIL Event Accomplishment Template (Google Doc)",
-    "WIL Terminal Report Template (Google Doc)",
-    "WIL Program Summary Template (Google Doc)",
-  ],
-  types: ["Event accomplishment report", "Terminal report", "Program summary"],
-  folders: [
-    "Reports / Event Accomplishment",
-    "Reports / Terminal Reports",
-    "Reports / Program Summaries",
-  ],
-  categories: [
-    "ADM – Admin",
-    "ARC – Archive",
-    "EVL – Evaluation",
-    "EVT – Event",
-    "FIN – Finance",
-    "MED – Media",
-    "SUB – Submission",
-  ],
-  purposes: ["SpotLab", "LaunchLab", "TBI Basics", "Nexus", "TEC", "Government", "Others"],
+export const REPORT_TYPES = {
+  event_accomplishment: "Event accomplishment report",
+  terminal_report: "Terminal report",
+  program_summary: "Program summary",
 };
-
-// Use the list passed in when it has items, otherwise the starter list.
-function withDefaults(options = {}) {
-  const merged = { ...DEFAULT_OPTIONS };
-  for (const key of Object.keys(DEFAULT_OPTIONS)) {
-    if (Array.isArray(options[key]) && options[key].length) merged[key] = options[key];
-  }
-  merged.sources = options.sources?.length ? options.sources : DEFAULT_SOURCES;
-  return merged;
-}
+const SOURCES = { user_input: "User input", document: "Related document", system: "System" };
+const SOURCE_KEYS = {
+  document: { document_code: "Document code", title: "Title", description: "Description", document_date: "Document date", category_code: "Category", purpose_code: "Purpose" },
+  system: { today: "Today's date", prepared_by: "Prepared by (current user)", report_code: "This report's code" },
+};
+const DATA_TYPES = { text: "Text", date: "Date", number: "Number" };
 
 function Chevron() {
   return (
@@ -99,17 +73,17 @@ export function TemplateList({ templates = [], selectedId, onSelect }) {
 
 /* ---------------- Right card: add / edit a template ---------------- */
 
-function SelectField({ label, name, required, options = [], emptyLabel = "—", value, onChange, className }) {
+function SelectField({ label, required, options, emptyLabel = "—", value, onChange, className }) {
   return (
     <label className={`${styles.field} ${className || ""}`}>
       <span className={styles.label}>
         {label} {required && <b className={styles.req}>*</b>}
       </span>
       <span className={styles.selectWrap}>
-        <select value={value} onChange={(e) => onChange(name, e.target.value)}>
+        <select value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
           <option value="">{emptyLabel}</option>
-          {options.map((o) => (
-            <option key={o} value={o}>{o}</option>
+          {Object.entries(options).map(([v, text]) => (
+            <option key={v} value={v}>{text}</option>
           ))}
         </select>
         <Chevron />
@@ -118,37 +92,26 @@ function SelectField({ label, name, required, options = [], emptyLabel = "—", 
   );
 }
 
-export function TemplateForm({
-  initialValues = {},
-  initialPlaceholders = [],
-  options = {},
-  isNew = true,
-  onChooseFromDrive,
-  onRescan,
-  onCancel,
-  onSave,
-}) {
+/**
+ * initial: { google_doc, name, report_type, output_folder, category_code, purpose_code, fields }
+ * categories / purposes: { CODE: "CODE – Name" }
+ * onScan(doc) -> Promise<{ title, fields }>; onSave({ ...values, fields }) -> Promise
+ */
+export function TemplateForm({ initial = {}, categories = {}, purposes = {}, isNew = true, busy, onScan, onCancel, onSave }) {
   const [values, setValues] = useState({
-    docTemplate: "",
-    name: "",
-    type: "",
-    folder: "",
-    category: "",
-    purpose: "",
-    ...initialValues,
+    google_doc: "", name: "", report_type: "", output_folder: "", category_code: "", purpose_code: "", ...initial,
   });
-  const [rows, setRows] = useState(initialPlaceholders);
+  const [rows, setRows] = useState(initial.fields ?? []);
+  const set = (key) => (value) => setValues((v) => ({ ...v, [key]: value }));
+  const setRow = (index, patch) => setRows((r) => r.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const canSave = rows.length > 0 && ["google_doc", "name", "report_type", "output_folder", "category_code"].every((k) => String(values[k] ?? "").trim());
 
-  const opts = withDefaults(options);
-  const sources = opts.sources;
-  const canSave = ["docTemplate", "name", "type", "folder", "category"].every((k) => String(values[k] ?? "").trim());
-
-  function set(name, value) {
-    setValues((v) => ({ ...v, [name]: value }));
-  }
-
-  function setSource(index, source) {
-    setRows((r) => r.map((row, i) => (i === index ? { ...row, source } : row)));
+  async function scan() {
+    const result = await onScan?.(values.google_doc);
+    if (!result) return;
+    // Keep the settings of placeholders that were already mapped.
+    setRows(result.fields.map((f) => rows.find((r) => r.placeholder === f.placeholder) ?? f));
+    if (!values.name) setValues((v) => ({ ...v, name: result.title }));
   }
 
   return (
@@ -157,32 +120,30 @@ export function TemplateForm({
 
       <div className={styles.form}>
         <div className={styles.docRow}>
-          <SelectField label="Google Doc template" name="docTemplate" required options={opts.docTemplates}
-            value={values.docTemplate} onChange={set} />
-          <button type="button" className={styles.driveBtn} onClick={() => onChooseFromDrive?.()}>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-            </svg>
-            Choose from Drive
+          <label className={styles.field}>
+            <span className={styles.label}>Google Doc template (URL or ID) <b className={styles.req}>*</b></span>
+            <input type="text" value={values.google_doc} onChange={(e) => set("google_doc")(e.target.value)} placeholder="https://docs.google.com/document/d/…" />
+          </label>
+          <button type="button" className={styles.driveBtn} disabled={busy || !values.google_doc.trim()} onClick={scan}>
+            {rows.length ? "Rescan template" : "Scan placeholders"}
           </button>
         </div>
 
         <div className={styles.twoCols}>
           <label className={styles.field}>
             <span className={styles.label}>Template name <b className={styles.req}>*</b></span>
-            <input type="text" value={values.name} onChange={(e) => set("name", e.target.value)} />
+            <input type="text" value={values.name} onChange={(e) => set("name")(e.target.value)} />
           </label>
-          <SelectField label="Report type" name="type" required options={opts.types}
-            value={values.type} onChange={set} />
+          <SelectField label="Report type" required options={REPORT_TYPES} value={values.report_type} onChange={set("report_type")} />
         </div>
 
         <div className={styles.threeCols}>
-          <SelectField label="Output folder" name="folder" required options={opts.folders}
-            value={values.folder} onChange={set} />
-          <SelectField label="Default category" name="category" required options={opts.categories}
-            value={values.category} onChange={set} />
-          <SelectField label="Default purpose" name="purpose" options={opts.purposes}
-            emptyLabel="Chosen when generating" value={values.purpose} onChange={set} />
+          <label className={styles.field}>
+            <span className={styles.label}>Output folder (URL or ID) <b className={styles.req}>*</b></span>
+            <input type="text" value={values.output_folder} onChange={(e) => set("output_folder")(e.target.value)} placeholder="A folder inside the Shared Drive" />
+          </label>
+          <SelectField label="Default category" required options={categories} value={values.category_code} onChange={set("category_code")} />
+          <SelectField label="Default purpose" options={purposes} emptyLabel="Chosen when generating" value={values.purpose_code} onChange={set("purpose_code")} />
         </div>
       </div>
 
@@ -190,12 +151,6 @@ export function TemplateForm({
         <h3>
           Placeholders found in the template <span className={styles.found}>{rows.length} found</span>
         </h3>
-        <button type="button" className={styles.rescanBtn} onClick={() => onRescan?.()}>
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Rescan template
-        </button>
       </div>
 
       <div className={styles.table}>
@@ -208,42 +163,41 @@ export function TemplateForm({
         </div>
 
         {rows.length === 0 ? (
-          <p className={styles.empty}>No placeholders yet. Choose a Google Doc template to scan it.</p>
+          <p className={styles.empty}>No placeholders yet. Enter the Google Doc and scan it.</p>
         ) : (
           rows.map((r, i) => (
-            <div key={r.token} className={styles.tRow}>
-              <span className={styles.token}>{r.token}</span>
-              <span>{r.label}</span>
-              <span className={styles.selectWrap}>
-                <select value={r.source} onChange={(e) => setSource(i, e.target.value)} aria-label={`Value for ${r.token}`}>
-                  {sources.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
+            <div key={r.placeholder} className={styles.tRow}>
+              <span className={styles.token}>{`{{${r.placeholder}}}`}</span>
+              <input aria-label={`Label for ${r.placeholder}`} value={r.label} onChange={(e) => setRow(i, { label: e.target.value })} />
+              <span className={styles.selectWrap} style={{ display: "flex", gap: 6 }}>
+                <select aria-label={`Source for ${r.placeholder}`} value={r.source}
+                  onChange={(e) => setRow(i, { source: e.target.value, source_key: e.target.value === "user_input" ? null : Object.keys(SOURCE_KEYS[e.target.value])[0] })}>
+                  {Object.entries(SOURCES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select>
-                <Chevron />
+                {r.source !== "user_input" && (
+                  <select aria-label={`Value for ${r.placeholder}`} value={r.source_key ?? ""} onChange={(e) => setRow(i, { source_key: e.target.value })}>
+                    {Object.entries(SOURCE_KEYS[r.source]).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                  </select>
+                )}
               </span>
-              <span>{r.dataType}</span>
-              <span>
-                <span className={`${styles.reqChip} ${r.required ? styles.reqOn : styles.reqOff}`}>
-                  {r.required ? "Required" : "Optional"}
-                </span>
-              </span>
+              <select aria-label={`Data type for ${r.placeholder}`} value={r.data_type} onChange={(e) => setRow(i, { data_type: e.target.value })}>
+                {Object.entries(DATA_TYPES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+              <label className={styles.label}>
+                <input type="checkbox" checked={r.is_required} disabled={r.source === "system"} onChange={(e) => setRow(i, { is_required: e.target.checked })} />{" "}
+                {r.source === "system" ? "Automatic" : r.is_required ? "Required" : "Optional"}
+              </label>
             </div>
           ))
         )}
       </div>
 
       <div className={styles.footer}>
-        <p>Placeholders are written as {"{{name}}"} inside the Google Doc.</p>
+        <p>Placeholders are written as {"{{name}}"} inside the Google Doc. Repeating table rows are not supported.</p>
         <div className={styles.footerBtns}>
-          <button type="button" className={styles.cancelBtn} onClick={() => onCancel?.()}>
-            Cancel
-          </button>
-          <button type="button" className={styles.saveBtn} disabled={!canSave} onClick={() => onSave?.({ values, placeholders: rows })}>
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Save template
+          <button type="button" className={styles.cancelBtn} onClick={() => onCancel?.()}>Cancel</button>
+          <button type="button" className={styles.saveBtn} disabled={!canSave || busy} onClick={() => onSave?.({ ...values, purpose_code: values.purpose_code || null, fields: rows })}>
+            {busy ? "Saving…" : "Save template"}
           </button>
         </div>
       </div>

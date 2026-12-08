@@ -4,7 +4,8 @@ import Icon from "./Icons";
 import styles from "@/Assets/css/Sidebar.module.css";
 import logo from "@/Assets/wildcat-logo.png";
 
-// Navigation, grouped like the Figma sidebar. `adminOnly` groups are hidden for staff.
+// Navigation, grouped like the Figma sidebar. `roles` limits who sees a group or item
+// (page.tsx, the API and RLS enforce the same rules).
 const GROUPS = [
   {
     label: "Find documents",
@@ -15,6 +16,7 @@ const GROUPS = [
   },
   {
     label: "Register documents",
+    roles: ["admin", "staff"],
     items: [
       { key: "review", label: "Review New Documents", href: "/dashboard/review-new-documents", icon: "inbox" },
       { key: "incomplete", label: "Incomplete Records", href: "/dashboard/incomplete-records", icon: "alert" },
@@ -22,14 +24,15 @@ const GROUPS = [
   },
   {
     label: "Reports",
+    roles: ["admin", "staff"],
     items: [
       { key: "generate", label: "Generate Report", href: "/dashboard/generate-report", icon: "filePlus" },
-      { key: "templates", label: "Report Templates", href: "/dashboard/report-templates", icon: "template" },
+      { key: "templates", label: "Report Templates", href: "/dashboard/report-templates", icon: "template", roles: ["admin"] },
     ],
   },
   {
     label: "Administration",
-    adminOnly: true,
+    roles: ["admin"],
     items: [
       { key: "users", label: "Users and Roles", href: "/dashboard/users-and-roles", icon: "users" },
       { key: "codes", label: "Reference Codes", href: "/dashboard/reference-codes", icon: "tag" },
@@ -39,13 +42,10 @@ const GROUPS = [
   },
 ];
 
-// Only these pages exist in page.tsx so far. Add keys here as you build more.
-// NOTE: users, codes, drive and audit are listed but have no page in page.tsx yet, so clicking them does nothing.
-const AVAILABLE_PAGES = ["dashboard", "masterlist", "review" , "incomplete", "generate", "templates", "users", "codes", "drive", "audit"];
 
 /**
  * @param {{
- *   role?: "admin" | "staff",
+ *   role?: "admin" | "staff" | "viewer",
  *   active?: string,
  *   user?: { name?: string, roleLabel?: string },
  *   onNavigate?: (page: string) => void
@@ -57,11 +57,20 @@ export default function Sidebar({
   user = {},
   onNavigate = () => {},
 }) {
-  const groups = GROUPS.filter((group) => !group.adminOnly || role === "admin");
+  const allowed = (entry) => !entry.roles || entry.roles.includes(role);
+  const groups = GROUPS.filter(allowed).map((group) => ({ ...group, items: group.items.filter(allowed) }));
 
   function handleClick(event, key) {
     event.preventDefault(); // stop the real navigation so the state isn't reset
-    if (AVAILABLE_PAGES.includes(key)) onNavigate(key);
+    onNavigate(key);
+  }
+
+  // Ends the session on the server, then reloads. With no session, the app shows the login screen.
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/signout", { method: "POST", credentials: "same-origin" });
+    } catch {}
+    window.location.href = "/";
   }
 
   return (
@@ -97,9 +106,26 @@ export default function Sidebar({
       <div className={styles.user}>
         <div className={styles.userText}>
           <p className={styles.userName}>{user.name || "—"}</p>
-          <p className={styles.userRole}>{user.roleLabel || (role === "admin" ? "Administrator" : "Records Staff")}</p>
+          <p className={styles.userRole}>{user.roleLabel}</p>
         </div>
-        <Icon name="users" size={18} className={styles.userIcon} />
+        <button
+          type="button"
+          className={styles.logout}
+          onClick={handleLogout}
+          aria-label="Log out"
+          title="Log out"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       </div>
     </aside>
   );

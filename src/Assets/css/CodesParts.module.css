@@ -1,0 +1,432 @@
+/* ---------- Code format card ---------- */
+.format {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: 10px;
+}
+
+.formatLabel {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #555;
+}
+
+.formatValue {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.example {
+  display: flex;
+  align-items: center;
+}
+
+.exampleItem {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dash {
+  padding: 0 7px;
+  color: #777;
+}
+
+.codeChip {
+  padding: 4px 11px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+
+.grey { background: #ececea; color: #333; }
+.amber { background: #fff0b3; color: #8a5a00; }
+.blue { background: #e3edff; color: #2c4fa3; }
+.green { background: #dff1e5; color: #1d6b3a; }
+.red { background: #fde8e8; color: #b3261e; }
+
+.formatNote {
+  max-width: 330px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: #666;
+}
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 30px;
+  margin-top: 16px;
+  border-bottom: 1px solid #dcdcd8;
+  overflow-x: auto;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 2px 13px;
+  font: inherit;
+  font-size: 14px;
+  color: #555;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.tabOn {
+  font-weight: 600;
+  color: #111;
+  border-bottom-color: #ffd102;
+}
+
+.tab:focus-visible {
+  outline: 2px solid #ffd102;
+  outline-offset: -2px;
+}
+
+.count {
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #333;
+  background: #ececea;
+  border-radius: 999px;
+}
+
+.tabOn .count {
+  background: #fff0b3;
+}
+
+/* ---------- Tables ---------- */
+.table {
+  background: #fff;
+  border: 1px solid #e4e4e0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.simple {
+  margin-top: 17px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 0.6fr 2.2fr 1.15fr 0.8fr 0.8fr 0.5fr;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 51px;
+  padding: 0 15px;
+  font-size: 13px;
+  border-top: 1px solid #e4e4e0;
+}
+
+.head {
+  min-height: 42px;
+  color: #555;
+  background: #f7f7f5;
+  border-top: 0;
+}
+
+.item {
+  cursor: pointer;
+}
+
+.item:hover {
+  background: #fafaf8;
+}
+
+.selected,
+.selected:hover {
+  background: #fff3bd;
+}
+
+.mono {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+}
+
+.empty {
+  margin: 0;
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #888;
+}
+
+/* ---------- Switch ---------- */
+.switch {
+  position: relative;
+  flex: none;
+  width: 39px;
+  height: 22px;
+  padding: 0;
+  background: #dcdcd8;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.switchOn {
+  background: #1b1b1b;
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.switchOn .knob {
+  transform: translateX(17px);
+  background: #ffd102;
+}
+
+.switch:focus-visible {
+  outline: 2px solid #ffd102;
+  outline-offset: 2px;
+}
+
+/* ---------- Rule panel ---------- */
+.panel {
+  min-height: 652px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.panelForm {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-height: 652px;
+  padding: 20px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panelHead h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.close {
+  padding: 0 4px;
+  font-size: 24px;
+  line-height: 1;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 13px;
+}
+
+.req {
+  color: #c0392b;
+}
+
+.field input,
+.selectWrap select {
+  width: 100%;
+  height: 40px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 15px;
+  color: #111;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+}
+
+.field input.mono {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+.field input::placeholder {
+  color: #999;
+}
+
+.field input:focus-visible,
+.selectWrap select:focus-visible {
+  outline: 2px solid #ffd102;
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.selectWrap select {
+  padding-right: 32px;
+  font-size: 14px;
+  appearance: none;
+}
+
+.chev {
+  position: absolute;
+  right: 11px;
+  top: 12px;
+  pointer-events: none;
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 37px;
+  overflow: hidden;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+}
+
+.segment button {
+  font: inherit;
+  font-size: 14px;
+  color: #111;
+  background: #fff;
+  border: 0;
+  cursor: pointer;
+}
+
+.segment .segOn {
+  font-weight: 600;
+  background: #ffd102;
+}
+
+.segment button:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: -3px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+
+.priorityRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 17px;
+}
+
+.priority {
+  width: 120px !important;
+}
+
+.activeBox {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 13px;
+  font-size: 13px;
+  color: #1d6b3a;
+  background: #dff1e5;
+  border-radius: 6px;
+}
+
+.help {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #777;
+}
+
+.panelBtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.cancelBtn,
+.saveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cancelBtn {
+  background: #fff;
+  border: 1px solid #dcdcd8;
+}
+
+.saveBtn {
+  background: #ffd102;
+  border: 1px solid #ffd102;
+}
+
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cancelBtn:focus-visible,
+.saveBtn:focus-visible,
+.close:focus-visible {
+  outline: 2px solid #ffd102;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: 0.6fr 2fr 1fr 0.6fr;
+  }
+  .row > :nth-child(4),
+  .row > :nth-child(5) {
+    display: none;
+  }
+}

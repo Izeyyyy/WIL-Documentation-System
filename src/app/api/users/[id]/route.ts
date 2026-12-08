@@ -2,8 +2,7 @@
 import { successResponse } from "@/lib/utils/api-response";
 import { handleApiError } from "@/lib/utils/handle-api-error";
 import { requireRole } from "@/lib/services/authorization-service";
-import { getUserById, updateUser } from "@/lib/repositories/user-repository";
-import { logAudit } from "@/lib/services/audit.service";
+import { getUserById, updateUser, type UpdateUserData } from "@/lib/repositories/user-repository";
 import { isUuid } from "@/lib/utils/is-uuid";
 import { ApiError } from "@/lib/utils/api-error";
 import type { UserRole } from "@/types/database-enums";
@@ -24,7 +23,7 @@ export async function PATCH(
 
     if (currentUser.id === id) {
       throw new ApiError(
-        "You cannot change your own role or account status.",
+        "You cannot change your own account. Ask another Administrator.",
         403
       );
     }
@@ -35,10 +34,14 @@ export async function PATCH(
       throw new ApiError("Request body must be a JSON object.", 400);
     }
 
-    const updates: {
-      role?: UserRole;
-      is_active?: boolean;
-    } = {};
+    const updates: UpdateUserData = {};
+
+    if ("full_name" in body) {
+      if (body.full_name !== null && (typeof body.full_name !== "string" || body.full_name.length > 200)) {
+        throw new ApiError("Invalid name.", 400);
+      }
+      updates.full_name = body.full_name?.trim() || null;
+    }
 
     if ("role" in body) {
       if (!VALID_ROLES.includes(body.role)) {
@@ -60,26 +63,13 @@ export async function PATCH(
       throw new ApiError("No valid updates provided.", 400);
     }
 
-    // No last-admin check needed: the caller is an active admin and cannot edit themselves,
-    // so one active admin always remains. Concurrent mutual demotion needs a DB trigger.
+    // Old/new values are audited by the profiles trigger; the last-admin rule is a DB trigger too.
     const existingUser = await getUserById(id);
     const updatedUser = existingUser && (await updateUser(id, updates));
 
     if (!existingUser || !updatedUser) {
       throw new ApiError("User not found.", 404);
     }
-
-    // Best-effort: logAudit logs and swallows its own errors, so a saved change never fails here.
-    await logAudit({
-      actorId: currentUser.id,
-      action: "USER_UPDATED",
-      entityType: "profile",
-      entityId: id,
-      oldValues: Object.fromEntries(
-        Object.keys(updates).map((key) => [key, existingUser[key as keyof typeof updates]])
-      ),
-      newValues: updates,
-    });
 
     return successResponse(
       updatedUser,

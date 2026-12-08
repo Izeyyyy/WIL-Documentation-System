@@ -1,0 +1,395 @@
+/* ---------- Buttons (same look as the header buttons) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+
+.btnPrimary {
+  background: #ffd102;
+  border-color: #ffd102;
+}
+
+/* ---------- File card ---------- */
+.fileCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.fileIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #c0392b;
+  background: #fde8e8;
+  border-radius: 6px;
+}
+
+.fileText {
+  flex: 1;
+  min-width: 0;
+}
+
+.fileName {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fileMeta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #666;
+}
+
+.status {
+  padding: 4px 12px;
+  font-size: 11px;
+  color: #6b5200;
+  background: #fff0b3;
+  border-radius: 999px;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #111;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.more:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.more:focus-visible {
+  outline: 2px solid #ffd102;
+}
+
+/* ---------- Preview ---------- */
+.preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 660px;
+  background: #eeeeea;
+  border-radius: 6px;
+}
+
+.previewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  font-size: 12px;
+  color: #444;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.zoom button {
+  padding: 0 4px;
+  font: inherit;
+  font-size: 14px;
+  color: #444;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.zoom button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 4px 56px 56px;
+  overflow: auto;
+}
+
+.sheet {
+  min-width: 260px;
+  max-width: 640px;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  border: 0;
+  border-radius: 6px;
+}
+
+.noPreview {
+  margin: 0;
+  padding: 120px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: #999;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  padding: 20px;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.cardTitle {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.rows div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rows dt {
+  color: #222;
+}
+
+.rows dd {
+  margin: 0;
+  text-align: right;
+}
+
+.record {
+  display: inline-block;
+  min-width: 48px;
+  padding: 1px 12px;
+  text-align: center;
+  font-size: 11px;
+  border-radius: 999px;
+}
+
+.complete {
+  background: #7ee08f;
+}
+
+.incomplete {
+  background: #fde8e8;
+  color: #b3261e;
+}
+
+.descTitle {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.desc {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 11px;
+  line-height: 15px;
+  color: #333;
+  border-radius: 4px;
+}
+
+/* ---------- Latest changes ---------- */
+.changesTitle {
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  border-bottom: 1px solid #111;
+}
+
+.noChanges {
+  margin: 0;
+  padding: 18px 0;
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.teal { background: #6fe3c1; }
+.green { background: #2eb135; }
+.yellow { background: #ffd102; }
+
+.changeTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.changeMeta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #444;
+}
+
+/* ---------- Edit mode ---------- */
+.editCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.editHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.editHead .cardTitle {
+  margin: 0;
+}
+
+.editing {
+  padding: 2px 14px;
+  font-size: 12px;
+  background: #7ee08f;
+  border-radius: 999px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.field > span:first-child {
+  padding-left: 2px;
+}
+
+.fill,
+.dateInput {
+  width: 100%;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  color: #111;
+  background: #d9d9d9;
+  border: 0;
+  border-radius: 4px;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+textarea.fill {
+  resize: vertical;
+  line-height: 15px;
+}
+
+.dateInput {
+  background: #fff;
+  border: 1px solid #111;
+}
+
+.fill:focus-visible,
+.dateInput:focus-visible {
+  outline: 2px solid #ffd102;
+}
+
+.fill[readonly] {
+  cursor: default;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.editBtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.editBtns .btn {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 12px;
+}

@@ -1,147 +1,233 @@
 "use client";
 
 import { useState } from "react";
-import Sidebar from "../components/Sidebard";
-import TopBar from "../components/TopBar";
+import AppShell from "../components/AppShell";
+import Status from "../components/Status";
 import { Step, TemplatePicker, ReportForm, AttachedDocs, MissingAlert, GenerateCard, ResultCard } from "../components/GenerateParts";
-import shell from "@/Assets/css/Dashboard.module.css";
+import { api, formatDate, formatDateTime, query, useApi } from "../lib/api";
+import admin from "@/Assets/css/Admin.module.css";
 import styles from "@/Assets/css/GenerateReport.module.css";
 
-// The Event Accomplishment Report fields from the design. Pass `fields` to use
-// another template's inputs: [{ name, label, required, type: "text" | "date" | "number" | "select" | "readonly", placeholder }]
-const DEFAULT_FIELDS = [
-  { name: "eventTitle", label: "Event title", required: true },
-  { name: "eventDate", label: "Event date", required: true, type: "date" },
-  { name: "venue", label: "Venue", required: true },
-  { name: "participants", label: "Number of participants", required: true, type: "number", placeholder: "Enter a number" },
-  { name: "program", label: "Program", required: true, placeholder: "Enter the program" },
-  { name: "preparedBy", label: "Prepared by", type: "readonly" },
-];
+const SYSTEM_PREVIEW = {
+  today: () => new Date().toLocaleDateString("en-US", { timeZone: "Asia/Manila", dateStyle: "long" }),
+  report_code: () => "Assigned when the report is generated",
+};
 
-const DEFAULT_TEMPLATES = [
-  { id: "event", name: "Event Accomplishment Report" },
-  { id: "terminal", name: "Terminal Report" },
-  { id: "summary", name: "Program Summary" },
-];
+/** UC-4.2 Generate Report (Records Staff and Administrators). */
+export default function GenerateReport({ role, user, me, onNavigate }) {
+  const templates = useApi("/api/templates");
+  const purposes = useApi("/api/reference-codes/purposes");
+  const reports = useApi("/api/reports");
+  const active = (templates.data ?? []).filter((t) => t.is_active);
 
-/**
- * Generate Report page.
- *
- * role: "admin" | "staff"
- * user: { name, roleLabel }
- * onNavigate(page): called by the sidebar to switch pages
- * data:
- *   templates: [{ id, name, inputs }]            (inputs = number of inputs)
- *   fields:    see DEFAULT_FIELDS above
- *   programs:  ["A2 – SpotLab", ...]             (options for select fields)
- *   attached:  [{ id, code, title }]             (related documents already chosen)
- *   reportsFolder: "Reports / Event Accomplishment"
- *   onTemplateChange(id), onAddDocuments(), onRemoveDocument(id)
- *   onGenerate(values, attached) -> Promise<{ code, title, status, location, createdAt, url }>
- */
-export default function GenerateReport({ role = "staff", user = {}, data = {}, onNavigate = () => {} }) {
-  const {
-    templates = DEFAULT_TEMPLATES,
-    fields = DEFAULT_FIELDS,
-    programs = [],
-    attached: initialAttached = [],
-    reportsFolder,
-    onTemplateChange,
-    onAddDocuments,
-    onRemoveDocument,
-    onGenerate,
-  } = data;
-
-  const [templateId, setTemplateId] = useState(templates[0]?.id ?? null);
+  const [templateId, setTemplateId] = useState(null);
+  const [title, setTitle] = useState("");
+  const [purpose, setPurpose] = useState("");
   const [values, setValues] = useState({});
   const [touched, setTouched] = useState({});
-  const [attached, setAttached] = useState(initialAttached);
-  const [busy, setBusy] = useState(false);
+  const [attached, setAttached] = useState([]);
+  const [draftId, setDraftId] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [message, setMessage] = useState(null);
   const [result, setResult] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [search, setSearch] = useState("");
+  const found = useApi(searching && search.trim() ? `/api/documents${query({ q: search.trim() })}` : null);
 
-  const missing = fields.filter((f) => f.required && !String(values[f.name] ?? "").trim());
-
-  function setValue(name, value) {
-    setValues((v) => ({ ...v, [name]: value }));
-  }
+  const template = active.find((t) => t.id === templateId) ?? active[0];
+  const fields = (template?.template_fields ?? []).map((f) => ({
+    name: f.placeholder,
+    label: f.label,
+    required: f.is_required && f.source !== "system",
+    type: f.source === "system" ? "readonly" : f.data_type,
+    value: f.source === "system" ? (f.source_key === "prepared_by" ? me?.full_name || me?.email : SYSTEM_PREVIEW[f.source_key]?.()) : undefined,
+    placeholder: f.source === "document" ? "Filled from the first related document" : undefined,
+  }));
+  const needsPurpose = template && !template.purpose_code;
+  const missing = [
+    ...(title.trim() ? [] : [{ name: "__title", label: "Report title" }]),
+    ...(needsPurpose && !purpose ? [{ name: "__purpose", label: "Purpose" }] : []),
+    ...fields.filter((f) => f.required && !String(values[f.name] ?? "").trim()),
+  ];
 
   function chooseTemplate(id) {
     setTemplateId(id);
-    onTemplateChange?.(id);
+    setValues({});
+    setTouched({});
+    setDraftId(null);
   }
 
-  function removeDoc(id) {
-    setAttached((a) => a.filter((d) => d.id !== id));
-    onRemoveDocument?.(id);
+  // A related document pre-fills empty fields whose value comes from a document.
+  function attach(doc) {
+    if (attached.some((d) => d.id === doc.id)) return;
+    setAttached((a) => [...a, { id: doc.id, code: doc.document_code, title: doc.title || doc.file_name }]);
+    const fills = {};
+    for (const f of template?.template_fields ?? []) {
+      if (f.source === "document" && !String(values[f.placeholder] ?? "").trim() && doc[f.source_key]) fills[f.placeholder] = String(doc[f.source_key]);
+    }
+    setValues((v) => ({ ...v, ...fills }));
+    setSearching(false);
+    setSearch("");
   }
 
-  async function generate() {
+  const body = () => ({
+    template_id: template.id,
+    title: title.trim(),
+    purpose_code: needsPurpose ? purpose || null : null,
+    values,
+    related_document_ids: attached.map((d) => d.id),
+    ...(draftId ? { draft_id: draftId } : {}),
+  });
+
+  async function run(key, action) {
+    setBusy(key);
+    setMessage(null);
+    try {
+      await action();
+    } catch (e) {
+      setMessage({ ok: false, text: e.message });
+    } finally {
+      setBusy(null);
+      reports.reload();
+    }
+  }
+
+  const saveDraft = () =>
+    run("draft", async () => {
+      if (!title.trim()) throw new Error("Give the draft a title first.");
+      const saved = await api("/api/reports", { method: "POST", body: body() });
+      setDraftId(saved.id);
+      setMessage({ ok: true, text: "Draft saved." });
+    });
+
+  const generate = () => {
     if (missing.length) {
       setTouched(Object.fromEntries(fields.map((f) => [f.name, true])));
       return;
     }
-    setBusy(true);
-    try {
-      const created = await onGenerate?.(values, attached);
-      if (created) setResult(created);
-    } finally {
-      setBusy(false);
-    }
+    return run("generate", async () => {
+      const r = await api("/api/reports/generate", { method: "POST", body: body() });
+      setResult({
+        code: r.document.document_code,
+        title: r.document.title,
+        status: "Registered",
+        location: "Output folder",
+        createdAt: `${formatDateTime(r.report.generated_at)} · ${(r.durationMs / 1000).toFixed(1)} s`,
+        url: r.url,
+      });
+      setDraftId(null);
+      if (r.warning) setMessage({ ok: false, text: r.warning });
+    });
+  };
+
+  function loadDraft(d) {
+    setTemplateId(d.template_id);
+    setTitle(d.title ?? "");
+    setPurpose(d.purpose_code ?? "");
+    setValues(d.input_values ?? {});
+    setAttached([]);
+    setDraftId(d.id);
+    setResult(null);
+    setMessage({ ok: true, text: `Loaded "${d.title}". Related documents must be attached again.` });
   }
 
   function reset() {
     setResult(null);
     setValues({});
     setTouched({});
+    setTitle("");
+    setAttached([]);
+    setDraftId(null);
   }
 
-  const form = {
-    fields,
-    values,
-    touched,
-    programs,
-    preparedBy: user.name ? `${user.name} (you)` : "",
-    onChange: setValue,
-    onBlur: (name) => setTouched((t) => ({ ...t, [name]: true })),
-  };
+  const drafts = (reports.data ?? []).filter((r) => r.status !== "generated");
 
   return (
-    <div className={shell.shell}>
-      <Sidebar role={role} active="generate" user={user} onNavigate={onNavigate} />
+    <AppShell role={role} user={user} active="generate" section="Reports" page="Generate Report" onNavigate={onNavigate}>
+      <div className={styles.page}>
+        <h1 className={styles.title}>Generate Report</h1>
+        <p className={styles.subtitle}>Fill in a template and create a new Google Doc in the reports folder.</p>
+        {message && <div className={message.ok ? admin.success : admin.error} role="status">{message.text}</div>}
 
-      <div className={shell.main}>
-        <TopBar section="Reports" page="Generate Report" user={user} />
-        <main className={shell.content}>
-          <div className={styles.page}>
-            <h1 className={styles.title}>Generate Report</h1>
-            <p className={styles.subtitle}>Fill in a template and create a new Google Doc in the reports folder.</p>
+        <Status loading={templates.loading && !templates.data} error={templates.error} onRetry={templates.reload}
+          empty={active.length === 0}
+          emptyText={role === "admin" ? "No active templates yet. Add one under Report Templates." : "No active templates yet. Ask the Administrator to add one."}>
+          <div className={styles.columns}>
+            <section className={styles.card} aria-label="Report form">
+              <Step n={1} title="Choose a template" />
+              <TemplatePicker
+                templates={active.map((t) => ({ id: t.id, name: t.name, inputs: t.template_fields.filter((f) => f.source !== "system").length }))}
+                value={template?.id}
+                onChange={chooseTemplate}
+              />
 
-            <div className={styles.columns}>
-              <section className={styles.card} aria-label="Report form">
-                <Step n={1} title="Choose a template" />
-                <TemplatePicker templates={templates} value={templateId} onChange={chooseTemplate} />
+              <Step n={2} title="Fill in the report details" />
+              <div className={admin.formRow} style={{ marginBottom: 14 }}>
+                <label className={admin.field}>
+                  Report title *
+                  <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Becomes the Google Doc name" />
+                </label>
+                {needsPurpose && (
+                  <label className={admin.field}>
+                    Purpose *
+                    <select value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+                      <option value="">—</option>
+                      {(purposes.data ?? []).map((p) => <option key={p.code} value={p.code}>{p.code} – {p.name}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
+              <ReportForm
+                fields={fields}
+                values={values}
+                touched={touched}
+                programs={[]}
+                preparedBy=""
+                onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))}
+                onBlur={(name) => setTouched((t) => ({ ...t, [name]: true }))}
+              />
 
-                <Step n={2} title="Fill in the report details" />
-                <ReportForm {...form} />
+              <Step n={3} title="Attach related documents" hint="(optional, pre-fills document fields)" />
+              <AttachedDocs items={attached} onRemove={(id) => setAttached((a) => a.filter((d) => d.id !== id))} onAdd={() => setSearching(true)} />
+              {searching && (
+                <div className={admin.card} style={{ marginTop: 10 }}>
+                  <label className={admin.field}>
+                    Find a registered document
+                    <input autoFocus type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Code or title" />
+                  </label>
+                  {(found.data?.rows ?? []).slice(0, 8).map((d) => (
+                    <button key={d.id} type="button" className={admin.linkBtn} style={{ display: "block", marginTop: 8 }} onClick={() => attach(d)}>
+                      {d.document_code} — {d.title || d.file_name}
+                    </button>
+                  ))}
+                  {found.data && found.data.rows.length === 0 && <p className={admin.muted}>No documents match.</p>}
+                </div>
+              )}
+            </section>
 
-                <Step n={3} title="Attach related documents" hint="(optional)" />
-                <AttachedDocs items={attached} onRemove={removeDoc} onAdd={onAddDocuments} />
-              </section>
+            <aside className={styles.side}>
+              <MissingAlert missing={missing} />
+              <GenerateCard disabled={missing.length > 0 || Boolean(busy)} busy={busy === "generate"} folder="the template's output folder" onGenerate={generate} />
+              <button type="button" className={admin.btn} style={{ width: "100%", marginTop: 10 }} disabled={Boolean(busy) || !template} onClick={saveDraft}>
+                {busy === "draft" ? "Saving…" : draftId ? "Update draft" : "Save as draft"}
+              </button>
+              {result && <ResultCard result={result} onAnother={reset} />}
 
-              <aside className={styles.side}>
-                <MissingAlert missing={missing} />
-                <GenerateCard
-                  disabled={missing.length > 0 || busy}
-                  busy={busy}
-                  folder={reportsFolder}
-                  onGenerate={generate}
-                />
-                {result && <ResultCard result={result} onAnother={reset} />}
-              </aside>
-            </div>
+              {drafts.length > 0 && (
+                <div className={admin.card} style={{ marginTop: 16 }}>
+                  <h2 className={admin.cardTitle}>Your drafts and failed attempts</h2>
+                  {drafts.map((d) => (
+                    <p key={d.id} style={{ margin: "6px 0" }}>
+                      <button type="button" className={admin.linkBtn} onClick={() => loadDraft(d)}>{d.title || "Untitled"}</button>{" "}
+                      <span className={admin.muted}>{d.status === "failed" ? "failed" : "draft"} · {formatDate(d.updated_at)}</span>
+                    </p>
+                  ))}
+                </div>
+              )}
+            </aside>
           </div>
-        </main>
+        </Status>
       </div>
-    </div>
+    </AppShell>
   );
 }
