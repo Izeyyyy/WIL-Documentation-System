@@ -101,20 +101,19 @@ export function ProvisionalList({ files = [], total, selectedId, onSelect, onFil
   );
 }
 
-/* ---------------- Right card: review one provisional code ---------------- */
+/* ---------------- Right card: classify / confirm one file ---------------- */
 
 function Select({ label, name, value, options = [], disabled }) {
-  const list = value && !options.includes(value) ? [value, ...options] : options;
   return (
     <label className={styles.field}>
       <span className={styles.label}>
         {label} <b className={styles.req}>*</b>
       </span>
       <span className={styles.selectWrap}>
-        <select name={name} defaultValue={value ?? ""} disabled={disabled}>
-          {!value && <option value="" disabled>—</option>}
-          {list.map((o) => (
-            <option key={o} value={o}>{o}</option>
+        <select name={name} defaultValue={value ?? ""} disabled={disabled} required>
+          <option value="" disabled>—</option>
+          {options.map((o) => (
+            <option key={o.code} value={o.code}>{o.code} – {o.name}</option>
           ))}
         </select>
         <Chevron />
@@ -124,12 +123,13 @@ function Select({ label, name, value, options = [], disabled }) {
 }
 
 /**
- * detail: { code, driveUrl, preview: { name, pages },
- *           values: { category, purpose, title, date, description } }
- * options: { categories: [...], purposes: [...] }
- * Leave `detail` out for the empty state.
+ * Classification form shared by both review tabs.
+ * mode "register": a queued file gets a confirmed code (Register document / Exclude file).
+ * mode "confirm":  a provisional code is confirmed, or corrected if category/purpose change.
+ * detail: { key, code, name, driveFileId, driveUrl, values: { category, purpose, title, date, description } }
+ * options: { categories: [{ code, name }], purposes: [{ code, name }] }
  */
-export function ProvisionalDetail({ detail, options = {}, onExtractText, onExclude, onConfirm }) {
+export function ProvisionalDetail({ detail, mode = "confirm", options = {}, busy, onSubmit, onExclude }) {
   const has = Boolean(detail);
   const v = detail?.values || {};
   const [touched, setTouched] = useState(false);
@@ -137,17 +137,16 @@ export function ProvisionalDetail({ detail, options = {}, onExtractText, onExclu
 
   function submit(e) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    onConfirm?.(Object.fromEntries(form.entries()));
+    onSubmit?.(Object.fromEntries(new FormData(e.currentTarget).entries()));
   }
 
   return (
     <section className={styles.card} aria-label="Document details">
-      <form key={detail?.code || "empty"} onSubmit={submit} className={styles.form}>
+      <form key={detail?.key || "empty"} onSubmit={submit} className={styles.form}>
         <div className={styles.detailHead}>
           <div className={styles.detailTitleRow}>
-            <h2 className={styles.detailTitle}>{has ? detail.code : "No file selected"}</h2>
-            {has && <span className={styles.statusPill}>Provisional code</span>}
+            <h2 className={styles.detailTitle}>{has ? detail.code || detail.name : "No file selected"}</h2>
+            {has && <span className={styles.statusPill}>{mode === "confirm" ? "Provisional code" : "Needs classification"}</span>}
           </div>
           {has && (
             <a className={styles.driveLink} href={detail.driveUrl || "#"} target="_blank" rel="noreferrer">
@@ -156,35 +155,30 @@ export function ProvisionalDetail({ detail, options = {}, onExtractText, onExclu
           )}
         </div>
 
-        <div className={styles.preview}>
-          <span className={styles.sheet} aria-hidden="true">
-            <i /><i /><i /><i /><i />
-          </span>
-          <p className={styles.previewText}>
-            {has ? (
-              <>
-                Google Drive preview
-                <br />
-                <b>{detail.preview?.name}</b>
-                {detail.preview?.pages ? ` · ${detail.preview.pages} pages` : ""}
-              </>
-            ) : (
-              "No preview available"
-            )}
-          </p>
-        </div>
+        {has ? (
+          <iframe
+            className={styles.preview}
+            style={{ width: "100%", height: 260, border: 0, padding: 0 }}
+            src={`https://drive.google.com/file/d/${encodeURIComponent(detail.driveFileId)}/preview`}
+            title={`Preview of ${detail.name}`}
+          />
+        ) : (
+          <div className={styles.preview}>
+            <p className={styles.previewText}>No preview available</p>
+          </div>
+        )}
 
         <div className={styles.grid}>
-          <Select label="Category" name="category" value={v.category} options={options.categories} disabled={!has} />
-          <Select label="Purpose" name="purpose" value={v.purpose} options={options.purposes} disabled={!has} />
+          <Select label="Category" name="category_code" value={v.category} options={options.categories} disabled={!has || busy} />
+          <Select label="Purpose" name="purpose_code" value={v.purpose} options={options.purposes} disabled={!has || busy} />
 
           <label className={styles.field}>
             <span className={styles.label}>Title <b className={styles.req}>*</b></span>
-            <input name="title" type="text" defaultValue={v.title ?? ""} disabled={!has} />
+            <input name="title" type="text" required defaultValue={v.title ?? ""} disabled={!has || busy} />
           </label>
           <label className={styles.field}>
-            <span className={styles.label}>Document date <b className={styles.req}>*</b></span>
-            <input name="date" type="text" defaultValue={v.date ?? ""} disabled={!has} />
+            <span className={styles.label}>Document date</span>
+            <input name="document_date" type="date" defaultValue={v.date ?? ""} disabled={!has || busy} />
           </label>
 
           <label className={`${styles.field} ${styles.wide}`}>
@@ -194,13 +188,13 @@ export function ProvisionalDetail({ detail, options = {}, onExtractText, onExclu
               type="text"
               placeholder="Add a short description of the document"
               defaultValue={v.description ?? ""}
-              disabled={!has}
+              disabled={!has || busy}
               className={missingDescription ? styles.invalid : undefined}
               onChange={() => setTouched(true)}
             />
             {missingDescription && (
               <span className={styles.errorText}>
-                Missing — the record will be listed in Incomplete Records until this is filled in.
+                Optional, but records missing a required field are listed in Incomplete Records.
               </span>
             )}
           </label>
@@ -213,21 +207,27 @@ export function ProvisionalDetail({ detail, options = {}, onExtractText, onExclu
             <circle cx="12" cy="16.5" r="1" fill="currentColor" />
           </svg>
           <span>
-            Changing the <b>category</b> or <b>purpose</b> retires {has ? detail.code : "the code"} and issues a new
-            code. Retired codes are never reused. Confirmed codes never change.
+            {mode === "confirm" ? (
+              <>Changing the <b>category</b> or <b>purpose</b> retires {has ? detail.code : "the code"} and issues a new
+              code. Retired codes are never reused. Confirmed codes never change.</>
+            ) : (
+              <>Registering issues a confirmed code and writes it to the file&apos;s private Drive properties. The file name is not changed.</>
+            )}
           </span>
         </p>
 
         <div className={styles.actions}>
-          <button type="button" className={styles.ocrBtn} disabled={!has} onClick={() => onExtractText?.()}>
+          <button type="button" className={styles.ocrBtn} disabled title="Text extraction (OCR) is not available in this release.">
             <ScanIcon /> Extract text (OCR)
           </button>
           <div className={styles.actionsRight}>
-            <button type="button" className={styles.excludeBtn} disabled={!has} onClick={() => onExclude?.()}>
-              Exclude file
-            </button>
-            <button type="submit" className={styles.confirmBtn} disabled={!has}>
-              <CheckIcon /> Confirm code
+            {mode === "register" && (
+              <button type="button" className={styles.excludeBtn} disabled={!has || busy} onClick={() => onExclude?.()}>
+                Exclude file
+              </button>
+            )}
+            <button type="submit" className={styles.confirmBtn} disabled={!has || busy}>
+              <CheckIcon /> {busy ? "Saving…" : mode === "confirm" ? "Confirm code" : "Register document"}
             </button>
           </div>
         </div>
