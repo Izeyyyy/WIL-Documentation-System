@@ -10,7 +10,7 @@ import GenerateReport from "@/modules/generate/GenerateReport";
 import ReportTemplates from "@/modules/templates/ReportTemplates";
 import UsersAndRoles from "@/modules/usersandroles/UsersAndRoles";
 import AuditLog from "@/modules/auditlog/AuditLog";
-import ReferenceCodes from "@/modules/codes/ReferenceCodes";
+import ReferenceCode from "@/modules/components/ReferenceCode";
 import DriveConnections from "@/modules/driveconnections/DriveConnections";
 import DocumentDetail from "@/modules/document/DocumentDetail";
 
@@ -55,11 +55,15 @@ export default function Home() {
   const [page, setPage] = useState<Page>("dashboard");
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const [params, setParams] = useState<Record<string, unknown>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function navigate(p?: string) {
+  function navigate(p?: string, next: Record<string, unknown> = {}) {
     if (p === undefined) return;
-    if ((PAGES as string[]).includes(p)) setPage(p as Page);
+    if ((PAGES as string[]).includes(p)) {
+      setPage(p as Page);
+      setParams(next);
+    }
   }
 
   
@@ -68,8 +72,9 @@ export default function Home() {
     let cancelled = false;
     fetch("/api/auth/me", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled) setMe(data && data.role ? data : null);
+      .then((body) => {
+        // /api/auth/me returns { success, message, data: profile }
+        if (!cancelled) setMe(body?.data?.role ? body.data : null);
       })
       .catch(() => {
         if (!cancelled) setMe(null);
@@ -89,6 +94,7 @@ export default function Home() {
     } catch {}
     setMe(null);
     setPage("dashboard");
+    setParams({});
     // Update the URL without a navigation/re-mount so LoginForm can show the message.
     window.history.replaceState(null, "", "/?reason=timeout");
   }, []);
@@ -120,11 +126,11 @@ export default function Home() {
   };
 
   if (page === "masterlist")
-    return <MasterList role={role} user={user} onNavigate={navigate} />;
+    return <MasterList role={role} user={user} params={params} onNavigate={navigate} />;
   if (page === "review")
     return <ReviewNewDocuments role={role} user={user} onNavigate={navigate} />;
   if (page === "incomplete")
-    return <IncompleteRecords role={role} user={user} onNavigate={navigate} />;
+    return <IncompleteRecords role={role} user={user} params={params} onNavigate={navigate} />;
   if (page === "generate")
     return <GenerateReport role={role} user={user} me={me} onNavigate={navigate} />;
   if (page === "templates")
@@ -134,7 +140,7 @@ export default function Home() {
   if (page === "audit")
     return <AuditLog role={role} user={user} onNavigate={navigate} />;
   if (page === "codes")
-    return <ReferenceCodes role={role} user={user} onNavigate={navigate} />;
+    return <ReferenceCode role={role} user={user} onNavigate={navigate} />;
   if (page === "drive")
     return <DriveConnections role={role} user={user} onNavigate={navigate} />;
   if (page === "document")
