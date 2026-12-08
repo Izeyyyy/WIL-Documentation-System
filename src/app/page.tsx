@@ -10,6 +10,9 @@ import GenerateReport from "@/modules/generate/GenerateReport";
 import ReportTemplates from "@/modules/templates/ReportTemplates";
 import UsersAndRoles from "@/modules/usersandroles/UsersAndRoles";
 import AuditLog from "@/modules/auditlog/AuditLog";
+import ReferenceCodes from "@/modules/codes/ReferenceCodes";
+import DriveConnections from "@/modules/driveconnections/DriveConnections";
+import DocumentDetail from "@/modules/document/DocumentDetail";
 
 type Page =
   | "dashboard"
@@ -19,7 +22,10 @@ type Page =
   | "generate"
   | "templates"
   | "users"
-  | "audit";
+  | "audit"
+  | "codes"
+  | "drive"
+  | "document";
 
 const PAGES: Page[] = [
   "dashboard",
@@ -30,6 +36,9 @@ const PAGES: Page[] = [
   "templates",
   "users",
   "audit",
+  "codes",
+  "drive",
+  "document"  
 ];
 
 type Me = { role: string; name?: string; email?: string; [key: string]: unknown };
@@ -53,6 +62,7 @@ export default function Home() {
     if ((PAGES as string[]).includes(p)) setPage(p as Page);
   }
 
+  
   // 1. Check the session once on mount.
   useEffect(() => {
     let cancelled = false;
@@ -123,6 +133,12 @@ export default function Home() {
     return <UsersAndRoles role={role} user={user} onNavigate={navigate} />;
   if (page === "audit")
     return <AuditLog role={role} user={user} onNavigate={navigate} />;
-
+  if (page === "codes")
+    return <ReferenceCodes role={role} user={user} onNavigate={navigate} />;
+  if (page === "drive")
+    return <DriveConnections role={role} user={user} onNavigate={navigate} />;
+  if (page === "document")
+    return <DocumentDetail role={role} user={user} onNavigate={navigate} />;    
+  
   return <Dashboard role={role} user={user} onNavigate={navigate} />;
 }
