@@ -179,9 +179,9 @@ export default function Home() {
   else if (shown === "codes")
     view = <ReferenceCode role={role} user={user} onNavigate={navigate} />;
   else if (shown === "drive")
-    view = <DriveConnections role={role} user={user} onNavigate={navigate} />;
+    view = <DriveConnections role={role} user={user} params={params} onNavigate={navigate} />;
   else if (shown === "document")
-    view = <DocumentDetail role={role} user={user} onNavigate={navigate} />;
+    view = <DocumentDetail role={role} user={user} params={params} onNavigate={navigate} />;
 
   return (
     <>

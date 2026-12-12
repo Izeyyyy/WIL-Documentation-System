@@ -124,7 +124,7 @@ export function ConnectionCard({ account = {}, settings = {}, testResult: initia
           <input
             className={styles.addFolder}
             value={folder}
-            placeholder="Add a folder name, press Enter"
+            placeholder="Add a folder URL or ID, press Enter"
             onChange={(e) => setFolder(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
