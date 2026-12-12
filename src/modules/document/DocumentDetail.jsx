@@ -47,6 +47,8 @@ export default function DocumentDetail({ role = "staff", user = {}, params = {},
   const canEdit = role === "admin" || role === "staff";
   const id = params.id;
   const detail = useApi(id ? `/api/documents/${id}` : null);
+  // Google-hosted preview, open and download links (each view is audited by the API).
+  const preview = useApi(id ? `/api/documents/${id}/preview` : null);
   // History is limited to Administrators and Records Staff by the API.
   const history = useApi(id && canEdit ? `/api/documents/${id}/history` : null);
   const categories = useApi(canEdit ? "/api/reference-codes/categories" : null);
@@ -55,7 +57,10 @@ export default function DocumentDetail({ role = "staff", user = {}, params = {},
   const [message, setMessage] = useState(null);
 
   const d = detail.data;
-  const doc = d ? toDoc(d) : null;
+  const links = preview.data;
+  const doc = d
+    ? { ...toDoc(d), previewUrl: links?.previewUrl, driveUrl: links?.webViewLink, downloadUrl: links?.downloadUrl }
+    : null;
   const provisional = d?.code_status === "provisional";
 
   function reloadAll() {
@@ -155,6 +160,7 @@ export default function DocumentDetail({ role = "staff", user = {}, params = {},
               onRetry={id ? detail.reload : undefined}
             >
               <FileCard doc={doc} onMore={more} />
+              {preview.error && <div className={admin.error} role="alert">{preview.error}</div>}
 
               <div className={styles.columns}>
                 <Preview doc={doc} />
