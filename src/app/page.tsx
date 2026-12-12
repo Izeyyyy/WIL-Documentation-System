@@ -14,6 +14,7 @@ import ReferenceCodes from "@/modules/codes/ReferenceCodes";
 import DriveConnections from "@/modules/driveconnections/DriveConnections";
 import DocumentDetail from "@/modules/document/DocumentDetail";
 
+
 type Page =
   | "dashboard"
   | "masterlist"
@@ -38,7 +39,7 @@ const PAGES: Page[] = [
   "audit",
   "codes",
   "drive",
-  "document"  
+  "document",
 ];
 
 type Me = { role: string; name?: string; email?: string; [key: string]: unknown };
@@ -59,10 +60,25 @@ export default function Home() {
 
   function navigate(p?: string) {
     if (p === undefined) return;
-    if ((PAGES as string[]).includes(p)) setPage(p as Page);
+    if (!(PAGES as string[]).includes(p) || p === page) return;
+    window.history.pushState({ page: p }, "");
+    setPage(p as Page);
   }
 
-  
+  function goBack() {
+    if (page !== "dashboard") window.history.back();
+  }
+
+  // Browser Back/Forward buttons move between pages
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const p = e.state?.page;
+      setPage(p && (PAGES as string[]).includes(p) ? p : "dashboard");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   // 1. Check the session once on mount.
   useEffect(() => {
     let cancelled = false;
@@ -95,7 +111,6 @@ export default function Home() {
 
   useEffect(() => {
     if (!me) return;
-
     const reset = () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(expire, INACTIVITY_MINUTES * 60 * 1000);
@@ -119,26 +134,54 @@ export default function Home() {
     roleLabel: ROLE_LABELS[me.role] ?? me.role,
   };
 
+  let view = <Dashboard role={role} user={user} onNavigate={navigate} />;
+
   if (page === "masterlist")
-    return <MasterList role={role} user={user} onNavigate={navigate} />;
-  if (page === "review")
-    return <ReviewNewDocuments role={role} user={user} onNavigate={navigate} />;
-  if (page === "incomplete")
-    return <IncompleteRecords role={role} user={user} onNavigate={navigate} />;
-  if (page === "generate")
-    return <GenerateReport role={role} user={user} me={me} onNavigate={navigate} />;
-  if (page === "templates")
-    return <ReportTemplates role={role} user={user} onNavigate={navigate} />;
-  if (page === "users")
-    return <UsersAndRoles role={role} user={user} onNavigate={navigate} />;
-  if (page === "audit")
-    return <AuditLog role={role} user={user} onNavigate={navigate} />;
-  if (page === "codes")
-    return <ReferenceCodes role={role} user={user} onNavigate={navigate} />;
-  if (page === "drive")
-    return <DriveConnections role={role} user={user} onNavigate={navigate} />;
-  if (page === "document")
-    return <DocumentDetail role={role} user={user} onNavigate={navigate} />;    
-  
-  return <Dashboard role={role} user={user} onNavigate={navigate} />;
+    view = <MasterList role={role} user={user} onNavigate={navigate} />;
+  else if (page === "review")
+    view = <ReviewNewDocuments role={role} user={user} onNavigate={navigate} />;
+  else if (page === "incomplete")
+    view = <IncompleteRecords role={role} user={user} onNavigate={navigate} />;
+  else if (page === "generate")
+    view = <GenerateReport role={role} user={user} me={me} onNavigate={navigate} />;
+  else if (page === "templates")
+    view = <ReportTemplates role={role} user={user} onNavigate={navigate} />;
+  else if (page === "users")
+    view = <UsersAndRoles role={role} user={user} onNavigate={navigate} />;
+  else if (page === "audit")
+    view = <AuditLog role={role} user={user} onNavigate={navigate} />;
+  else if (page === "codes")
+    view = <ReferenceCodes role={role} user={user} onNavigate={navigate} />;
+  else if (page === "drive")
+    view = <DriveConnections role={role} user={user} onNavigate={navigate} />;
+  else if (page === "document")
+    view = <DocumentDetail role={role} user={user} onNavigate={navigate} />;
+
+  return (
+    <>
+      {view}
+      {page !== "dashboard" && (
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Go back to the previous page"
+          style={{
+            position: "fixed",
+            left: 16,
+            bottom: 16,
+            zIndex: 50,
+            padding: "8px 14px",
+            border: "1px solid #dcdcd8",
+            borderRadius: 8,
+            background: "#fff",
+            font: "500 14px Inter, sans-serif",
+            cursor: "pointer",
+            boxShadow: "0 1px 3px rgba(0,0,0,.12)",
+          }}
+        >
+          ← Back
+        </button>
+      )}
+    </>
+  );
 }
