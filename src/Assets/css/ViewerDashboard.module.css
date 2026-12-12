@@ -1,0 +1,196 @@
+.page {
+  max-width: 1200px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #222;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  background: #ffd102;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.primaryBtn:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+
+.card {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e4e4e0;
+  border-radius: 10px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.statLabel {
+  margin: 0;
+  font-size: 13px;
+  color: #666;
+}
+
+.statValue {
+  margin: 8px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.statNote {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #777;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 24px 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tableHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.viewAll {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.2fr 1.2fr 1.2fr 0.9fr;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 56px;
+  font-size: 13px;
+  border-top: 1px solid #e4e4e0;
+}
+
+.head {
+  min-height: 38px;
+  color: #666;
+  border-top: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.name b,
+.link {
+  display: block;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.link {
+  padding: 0;
+  color: #111;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.name small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #777;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #c0392b;
+  background: #fde8e8;
+  border-radius: 6px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  background: #ececea;
+  border-radius: 999px;
+}
+
+.empty {
+  margin: 0;
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #888;
+  border-top: 1px solid #e4e4e0;
+}
+
+@media (max-width: 860px) {
+  .stats,
+  .charts {
+    grid-template-columns: 1fr;
+  }
+}
