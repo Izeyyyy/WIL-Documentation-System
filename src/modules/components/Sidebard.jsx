@@ -70,7 +70,7 @@ export default function Sidebar({
     try {
       await fetch("/api/auth/signout", { method: "POST", credentials: "same-origin" });
     } catch {}
-    window.location.href = "/";
+    window.location.reload();
   }
 
   return (
