@@ -177,8 +177,12 @@ export default function DocumentDetail({ role = "staff", user = {}, params = {},
                   ) : (
                     <>
                       <InfoPanel doc={doc} />
-                      {canEdit && <Changes changes={(history.data ?? []).map(toChange)} />}
-                      {history.error && <div className={admin.error} role="alert">{history.error}</div>}
+                      {canEdit && (
+                        <Status loading={history.loading && !history.data} error={history.error} onRetry={history.reload}>
+                          {/* Views are audited too, but they are not changes. */}
+                          <Changes changes={(history.data ?? []).filter((h) => h.action !== "DOCUMENT_VIEWED").map(toChange)} />
+                        </Status>
+                      )}
                     </>
                   )}
                 </div>
