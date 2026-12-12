@@ -19,8 +19,15 @@ exercised against the real backend (or the reason it could not be is written her
 | | Count |
 |---|---|
 | Must + Should FRs | 73 |
-| Done | 73 |
-| **Completion** | **100%** (73/73) |
+| Done | 58 |
+| Partial | 15 |
+| **Completion** | **79%** (58/73) |
+
+**Correction, 2026-12-12.** The earlier 73/73 was not true on `development`: PRs #26/#28/#30/#31 replaced
+the Users and Roles, Audit Log, Drive Connection and Document Detail screens with display-only versions
+that called no API, so "the UI is wired to the real API" no longer held for 18 FRs. `fix/wire-pages-and-preview` wires them again (and adds the preview route), with unit tests, but
+only 3 of those 18 have since been exercised against the real project through the new screens (read-only).
+The other 15 are partial; each row says why, and becomes done after the manual check in a real session.
 
 (Computed as done Must/Should FRs ÷ all Must/Should FRs, as the plan defines it.)
 
@@ -57,17 +64,17 @@ Google integration, no sync, no report generation.
 | FR-1.1.5 | Successful and failed sign-ins are audited | M | done | `sign-in.service.ts` | live: `SIGN_IN` and `SIGN_IN_FAILED` rows written |
 | FR-1.1.6 | `last_login_at` updated | M | done | `sign-in.service.ts` | live: set on admin sign-in |
 | **UC-1.2 Manage Users and Roles** |
-| FR-1.2.1 | Administrator lists users | M | done | `api/users/route.ts`, `UsersAndRoles.jsx` | live script (`scripts/dev-session.mjs` sessions): admin 200, viewer 403 |
-| FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | done | `user.service.ts` `createUser`, `UsersAndRoles.jsx` | `tests/users.test.ts`; live script (`scripts/dev-session.mjs` sessions): wrong domain 400, duplicate 409, add 201 |
-| FR-1.2.3 | Edit name/role, activate/deactivate | M | done | `api/users/[id]/route.ts`, `UsersAndRoles.jsx` | live script (`scripts/dev-session.mjs` sessions): rename/promote/deactivate 200, self-edit 403 |
+| FR-1.2.1 | Administrator lists users | M | done | `api/users/route.ts`, `UsersAndRoles.jsx` | live script (`scripts/dev-session.mjs` sessions): admin 200, viewer 403; live through the new UI (2026-12-12, read-only Playwright check): admin sees the E2E users with their roles |
+| FR-1.2.2 | Add profile; domain checked, duplicates rejected | M | partial | `user.service.ts` `createUser`, `UsersAndRoles.jsx` | `tests/users.test.ts`; live script (`scripts/dev-session.mjs` sessions): wrong domain 400, duplicate 409, add 201; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
+| FR-1.2.3 | Edit name/role, activate/deactivate | M | partial | `api/users/[id]/route.ts`, `UsersAndRoles.jsx` | live script (`scripts/dev-session.mjs` sessions): rename/promote/deactivate 200, self-edit 403; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
 | FR-1.2.4 | Last active Administrator cannot be deactivated or demoted | M | done | `guard_last_admin` trigger; self-edit blocked in API | `supabase/tests/database.test.sql` |
 | FR-1.2.5 | Every change audited with old and new values | M | done | `audit_row_change` trigger on profiles | live script (`scripts/dev-session.mjs` sessions): INSERT/UPDATE rows with actor, old and new values |
 | FR-1.2.6 | Deactivation ends access | M | done | `requireActiveProfile`, RLS `app_role()` | `tests/require-role.test.ts`; live script (`scripts/dev-session.mjs` sessions): 200 → 403 right after deactivation |
 | **UC-1.3 View Audit Logs** |
-| FR-1.3.1 | Filter by date range, user, action, entity; show old/new values | M | done | `audit.service.ts`, `api/audit-logs/route.ts`, `AuditLog.jsx` | `tests/audit-logs.test.ts`; live script (`scripts/dev-session.mjs` sessions): staff 403, filters by entity/date |
-| FR-1.3.2 | CSV export (formula-safe), export itself logged | M | done | `api/audit-logs/export/route.ts`, `utils/csv.ts` | `tests/csv.test.ts`, `tests/audit-logs.test.ts`; live script (`scripts/dev-session.mjs` sessions): CSV downloaded, `AUDIT_LOG_EXPORTED` row written |
+| FR-1.3.1 | Filter by date range, user, action, entity; show old/new values | M | partial | `audit.service.ts`, `api/audit-logs/route.ts`, `AuditLog.jsx` | `tests/audit-logs.test.ts`; live script (`scripts/dev-session.mjs` sessions): staff 403, filters by entity/date; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
+| FR-1.3.2 | CSV export (formula-safe), export itself logged | M | partial | `api/audit-logs/export/route.ts`, `utils/csv.ts` | `tests/csv.test.ts`, `tests/audit-logs.test.ts`; live script (`scripts/dev-session.mjs` sessions): CSV downloaded, `AUDIT_LOG_EXPORTED` row written; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
 | FR-1.3.3 | Append-only for every role, including service role | M | done | `20261130000200_functions.sql` (`audit_logs_block_change`) | `supabase/tests/database.test.sql` |
-| FR-1.3.4 | Empty state "No activity found for these filters." | M | done | `AuditLog.jsx` (`Status` empty text) | rendered when the API returns no rows |
+| FR-1.3.4 | Empty state "No activity found for these filters." | M | partial | `AuditLog.jsx` (`Status` empty text) | rendered when the API returns no rows; **The new `AuditTable` (`AuditParts.jsx`) shows "No events yet…", not the required text** |
 | **UC-1.4 Manage Reference Codes** |
 | FR-1.4.1 | Categories: add/edit/deactivate; 3-letter format; in-use codes never deleted | M | done | `reference-codes.service.ts`, `categories` routes, `ReferenceCode.jsx` | `tests/reference-codes.test.ts`, pgTAP; live script (`scripts/dev-session.mjs` sessions): bad format 400, duplicate 409, staff 403 |
 | FR-1.4.2 | Purposes: add/edit/deactivate; `[ABC][0-9]` format | M | done | `purposes` routes, `ReferenceCode.jsx` | `tests/reference-codes.test.ts`, pgTAP |
@@ -75,17 +82,17 @@ Google integration, no sync, no report generation.
 | FR-1.4.4 | Classification rules (pattern, target, category, purpose, priority, active); no inactive references | M | done | `rules` routes, `check_rule_codes_active`/`deactivate_rules_for_code` triggers | `tests/reference-codes.test.ts`, pgTAP; live script (`scripts/dev-session.mjs` sessions): deactivating a category deactivated its rule; reactivation refused 409; invalid regex 400 |
 | FR-1.4.5 | 8 categories and 13 purposes seeded | M | done | `20261130000400_seed.sql` (applied to bpdeiggswlzwjqznbkyw) | `supabase/tests/database.test.sql` |
 | **UC-1.5 Configure Shared Drive Connection** |
-| FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | done | `api/google/connect`, `api/google/callback` (state + PKCE), Vault via `set_drive_refresh_token` | live (test folder, 12 files): admin connected; token only in Vault; `DRIVE_CONNECTED` audited |
-| FR-1.5.2 | Accept Shared Drive or folder URL/ID, detect mode; poll interval; excluded folders | M | done | `drive-config-service.ts` `detectDriveTarget`/`saveDriveSettings`, `DriveConnections.jsx` | `tests/drive-config.test.ts`; live: folder mode detected. Shared Drive mode unit-tested only (personal accounts have no Shared Drive) |
-| FR-1.5.3 | Test Connection shows name and file count | M | done | `api/drive-config/test` | `tests/drive-config.test.ts`; live (test folder, 12 files) |
-| FR-1.5.4 | Save stores start page token; changing the Drive needs confirmation | M | done | `saveDriveSettings` (409 + confirm on change), `finish_sync_run` stores the token | `tests/drive-config.test.ts`, `supabase/tests/sync.test.sql`; live: start page token stored |
+| FR-1.5.1 | Connect Google account via OAuth; refresh token server-side only | M | partial | `api/google/connect`, `api/google/callback` (state + PKCE), Vault via `set_drive_refresh_token` | live (test folder, 12 files): admin connected; token only in Vault; `DRIVE_CONNECTED` audited; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI; the return to `/?view=drive` needs a live OAuth round trip** |
+| FR-1.5.2 | Accept Shared Drive or folder URL/ID, detect mode; poll interval; excluded folders | M | partial | `drive-config-service.ts` `detectDriveTarget`/`saveDriveSettings`, `DriveConnections.jsx` | `tests/drive-config.test.ts`; live: folder mode detected. Shared Drive mode unit-tested only (personal accounts have no Shared Drive); **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
+| FR-1.5.3 | Test Connection shows name and file count | M | partial | `api/drive-config/test` | `tests/drive-config.test.ts`; live (test folder, 12 files); **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
+| FR-1.5.4 | Save stores start page token; changing the Drive needs confirmation | M | partial | `saveDriveSettings` (409 + confirm on change), `finish_sync_run` stores the token | `tests/drive-config.test.ts`, `supabase/tests/sync.test.sql`; live: start page token stored; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
 | FR-1.5.5 | Initial scan records metadata and auto-registers in creation order | M | done | `_shared/sync.ts` `fullScan`, `sync_upsert_files` (oldest first) | `tests/sync-engine.test.ts`, `sync.test.sql`; live (test folder, 12 files): 12 recorded in creation order |
 | FR-1.5.6 | 403/404 explained; quota retried with backoff; `invalid_grant` → reconnect message | M | done | `_shared/google.ts` backoff (5 retries), `GoogleAuthError` → `needs_reconnect`, 403/404 messages | `tests/sync-engine.test.ts` (invalid_grant, rate limit); live invalid_grant not reproducible on demand (7-day expiry) |
 | **UC-2.1 Synchronize Shared Drive Changes** |
 | FR-2.1.1 | pg_cron triggers `sync-drive` Edge Function every `poll_interval_minutes` | M | done | `20261130000600_schedule.sql` (pg_cron every 5 min → `invoke_scheduled_sync` → pg_net → `sync-drive`) | `sync.test.sql` (`sync_due`); live: run 6 `scheduled`, 2026-11-30 13:05:03 UTC, started by the system |
 | FR-2.1.2 | Sync Now for Records Staff and Administrators | M | done | `api/sync` POST → `sync-drive` Edge Function | live: staff Sync Now 202, viewer 403, second concurrent run 409 |
 | FR-2.1.3 | Register new, refresh changed, flag trashed/removed (never delete records) | M | done | `_shared/sync.ts` `incremental`, `sync_upsert_files`, `sync_mark_removed`, `sync_refresh_tree` | `tests/sync-engine.test.ts`, `sync.test.sql`; live: new folder + files added, renamed files updated, a file moved out of the test folder flagged `removed` by the scheduled run (record kept) |
-| FR-2.1.4 | Store new page token and run summary; one run at a time | M | done | `finish_sync_run`, `sync_runs_one_running`, run history in `DriveConnections.jsx` | pgTAP; live 409 on concurrent run |
+| FR-2.1.4 | Store new page token and run summary; one run at a time | M | partial | `finish_sync_run`, `sync_runs_one_running`, run history in `DriveConnections.jsx` | pgTAP; live 409 on concurrent run; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
 | FR-2.1.5 | Invalid token → full rescan with warning | M | done | `executeSync` falls back to `fullScan` with warning | `tests/sync-engine.test.ts` |
 | FR-2.1.6 | Rate limit: back off up to 5 times, then fail and keep the old token | M | done | `GoogleClient.request` backoff; failed run keeps token | `tests/sync-engine.test.ts`, `sync.test.sql` |
 | **UC-2.2 Register and Code Document** |
@@ -98,14 +105,14 @@ Google integration, no sync, no report generation.
 | FR-2.2.7 | Confirm, Register (queued file), Correct (retire + reissue, never reuse) | M | done | `api/documents/register`, `api/documents/[id]/confirm` (correct when category/purpose change), `ReviewNewDocument.jsx` | `tests/documents.test.ts`, pgTAP; live (`scripts/dev-session.mjs`, test folder): register 201 / again 409, confirm, correct retired `WIL-EVT-A2-2026-002` → `WIL-ADM-B2-2026-001` |
 | FR-2.2.8 | Excluded folders never registered | M | done | `sync_refresh_tree` exclusion propagation, `auto_register_file` | `sync.test.sql` (nested excluded folder, rule match still not coded); test folder has no sub-folders |
 | **UC-2.3 Update Document Record** |
-| FR-2.3.1 | Edit title, description, document date, category, purpose | M | done | `PATCH api/documents/[id]`, `DocumentDetail.jsx` Edit tab | live (`scripts/dev-session.mjs`, test folder): staff 200, viewer 403 |
-| FR-2.3.2 | Confirmed code kept on category/purpose change with warning; provisional redirected to review | M | done | `guard_document_code` trigger; edit form warning and review link | pgTAP; live (`scripts/dev-session.mjs`, test folder): confirmed code kept after FIN/C1 reclassification; provisional reclassification 403 with guidance |
+| FR-2.3.1 | Edit title, description, document date, category, purpose | M | partial | `PATCH api/documents/[id]`, `DocumentDetail.jsx` Edit tab | live (`scripts/dev-session.mjs`, test folder): staff 200, viewer 403; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI** |
+| FR-2.3.2 | Confirmed code kept on category/purpose change with warning; provisional redirected to review | M | partial | `guard_document_code` trigger; edit form warning and review link | pgTAP; live (`scripts/dev-session.mjs`, test folder): confirmed code kept after FIN/C1 reclassification; provisional reclassification 403 with guidance; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI; the new edit panel refuses a provisional reclassification with guidance but shows no warning when a confirmed code is kept** |
 | FR-2.3.3 | Completeness recalculated after every edit | M | done | `compute_completeness` trigger | pgTAP; live (`scripts/dev-session.mjs`, test folder): fix made the record complete |
 | FR-2.3.4 | Concurrent edits detected via `updated_at` | M | done | `updateDocument` (`.eq('updated_at')`), `confirm_document`/`correct_document_code` checks | `tests/documents.test.ts`; live (`scripts/dev-session.mjs`, test folder): stale edit 409 |
-| FR-2.3.5 | History tab from audit logs | M | done | `api/documents/[id]/history`, History tab | live (`scripts/dev-session.mjs`, test folder): INSERT (System) → correction → reclassification with old/new values |
+| FR-2.3.5 | History tab from audit logs | M | done | `api/documents/[id]/history`, History tab | live (`scripts/dev-session.mjs`, test folder): INSERT (System) → correction → reclassification with old/new values; live through the new UI (2026-12-12, read-only Playwright check): the Registered entry with its actor; views are audited but not listed as changes |
 | **UC-2.4 Review Incomplete Records** (Should) |
 | FR-2.4.1 | List incomplete records with missing-field tags, filter by category or field | S | done | `incomplete_documents` view, `api/documents/incomplete`, `IncompleteRecords.jsx` | live (`scripts/dev-session.mjs`, test folder): requiring description for EVT listed 1 record with tag; viewer 403 |
-| FR-2.4.2 | Fix opens the edit form | S | done | Fix → `DocumentDetail` Edit tab | live (`scripts/dev-session.mjs`, test folder): fix cleared it |
+| FR-2.4.2 | Fix opens the edit form | S | partial | Fix → `DocumentDetail` Edit tab | live (`scripts/dev-session.mjs`, test folder): fix cleared it; **UI rewired on `fix/wire-pages-and-preview` (2026-12-12); not yet exercised against the real project through the new UI (Fix now passes `{ id, tab: "edit" }` through `page.tsx`)** |
 | FR-2.4.3 | Empty state "All registered records are complete." | S | done | `AllCompleteBanner` when the list is empty and unfiltered | live (`scripts/dev-session.mjs`, test folder): 0 records |
 | **UC-3.1 Search and Filter** |
 | FR-3.1.1 | Search by exact/prefix code, title, description (tsvector + btree) | M | done | `search_documents` (code prefix via `text_pattern_ops`, tsvector word prefix), `search.service.ts`, `MasterList.jsx`, top-bar search | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): `wil-adm` → 2 codes, `sprin` → title/description matches |
@@ -114,9 +121,9 @@ Google integration, no sync, no report generation.
 | FR-3.1.4 | CSV export for Records Staff and Administrators only | M | done | `api/documents/export` (staff/admin, audited `DOCUMENTS_EXPORTED`, formula-safe) | live (`scripts/dev-session.mjs`): viewer 403, staff CSV |
 | FR-3.1.5 | Results < 2 s for 5,000 documents | M | done | GIN tsvector + `text_pattern_ops` btree indexes, `search_documents` | `supabase/perf/seed-and-measure.sql`: p95 61 ms at 5,000 docs (DB, RLS); API p95 ≤ 0.61 s hosted |
 | **UC-3.2 Preview and Open Document** |
-| FR-3.2.1 | Detail page with code, metadata, status | M | done | `api/documents/[id]`, `DocumentDetail.jsx` Details tab | live (`scripts/dev-session.mjs`) |
-| FR-3.2.2 | Drive preview iframe and "Open in Google Drive" link | M | done | Drive `/preview` iframe and Open in Google Drive link | rendered (visual check in WP9) |
-| FR-3.2.3 | Removed badge; fallback when the user's account cannot see the file | M | done | Removed badge; fallback text when the viewer's Google account lacks access | rendered (visual check in WP9) |
+| FR-3.2.1 | Detail page with code, metadata, status | M | done | `api/documents/[id]`, `DocumentDetail.jsx` Details tab | live (`scripts/dev-session.mjs`); live through the new UI (2026-12-12, read-only Playwright check): code, category, purpose, record status and folder of `WIL-SUB-A4-2026-001`; viewer sees no Edit |
+| FR-3.2.2 | Drive preview iframe and "Open in Google Drive" link | M | partial | Drive `/preview` iframe and Open in Google Drive link | rendered (visual check in WP9); **Links now come from `GET api/documents/[id]/preview` (Google-only https links, audited `DOCUMENT_VIEWED`), `tests/document-preview.test.ts`; live (2026-12-12): the iframe gets the Drive `/preview` URL from the real API. The preview content itself needs a signed-in Google account and was not seen** |
+| FR-3.2.3 | Removed badge; fallback when the user's account cannot see the file | M | partial | Removed badge; fallback text when the viewer's Google account lacks access | rendered (visual check in WP9); **Removed status in the file card and the 409 message from the preview route; the new UI has no fallback text for a Google account that cannot see the file** |
 | **UC-3.3 View Dashboard** (Should) |
 | FR-3.3.1 | KPI cards (total, needs classification, provisional, incomplete, reports this month), live | S | done | `dashboard_summary` view, `dashboard.service.ts`, `StatCards` | `tests/search-dashboard.test.ts`; live (`scripts/dev-session.mjs`): staff 4/8/1/0/0 |
 | FR-3.3.2 | Bar charts by category and purpose | S | done | `dashboard_breakdown` RPC, CSS bar charts | live (`scripts/dev-session.mjs`) |

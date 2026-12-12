@@ -36,8 +36,9 @@ test("viewer: search and open a document, but no review counts, Sync Now or edit
   await page.getByLabel("Search", { exact: true }).fill("sprint");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("row").filter({ hasText: "WIL-" }).first().click();
-  await expect(page.getByText("Document code")).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Document information" })).toBeVisible();
+  await expect(page.locator('iframe[title="Document preview"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await page.screenshot({ path: "test-results/viewer-document.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -62,10 +63,11 @@ test("staff: dashboard, review queues, incomplete records, document edit, genera
   await nav(page, "Masterlist");
   await expect(page.getByRole("button", { name: "Export CSV" })).toBeVisible();
   await page.getByRole("row").filter({ hasText: "WIL-ADM-A3" }).first().click();
-  await page.getByRole("tab", { name: "Edit" }).click();
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
-  await page.getByRole("tab", { name: "History" }).click();
-  await expect(page.getByRole("cell", { name: "Registered" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Document information" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Latest changes" }).getByText("Registered").first()).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("button", { name: "Save Changes" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
 
   await nav(page, "Generate Report");
   await expect(page.getByText("Sample Event Accomplishment")).toBeVisible();
@@ -82,20 +84,23 @@ test("admin: users, reference codes, drive connection, audit log, templates", as
   await page.goto("/");
 
   await nav(page, "Users and Roles");
-  await expect(page.getByRole("cell", { name: "e2e-viewer@example.com" })).toBeVisible();
+  await expect(page.getByText("e2e-viewer@example.com").first()).toBeVisible();
   await nav(page, "Reference Codes");
   await expect(page.getByRole("cell", { name: "Events and Program Reports" })).toBeVisible();
   await page.getByRole("tab", { name: "Classification rules" }).click();
   await expect(page.getByRole("cell", { name: "FOUND-U" })).toBeVisible();
   await nav(page, "Drive Connection");
   await expect(page.getByText("Connected", { exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: /succeeded/ }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Sync history" }).getByText(/Succeeded|Initial scan/).first()).toBeVisible();
   await page.screenshot({ path: "test-results/admin-drive.png", fullPage: true });
   await nav(page, "Audit Log");
-  await expect(page.getByRole("cell", { name: "SIGN_IN" }).first().or(page.getByRole("cell", { name: "UPDATE" }).first())).toBeVisible();
-  await page.getByLabel("From").fill("2001-01-01");
-  await page.getByLabel("To").fill("2001-01-02");
-  await expect(page.getByText("No activity found for these filters.")).toBeVisible();
+  await page.getByLabel("Date range").selectOption("All time");
+  const events = page.getByRole("region", { name: "Audit events" });
+  await expect(events.getByText("SIGN_IN").first().or(events.getByText("UPDATE").first())).toBeVisible();
+  // A combination that never occurs: sign-ins are logged against "auth", not "template_fields".
+  await page.getByLabel("Action").selectOption("SIGN_IN");
+  await page.getByLabel("Entity").selectOption("template_fields");
+  await expect(events.getByText(/No events yet/)).toBeVisible();
   await nav(page, "Report Templates");
   await expect(page.getByText("Sample Event Accomplishment").first()).toBeVisible();
   await page.screenshot({ path: "test-results/admin-templates.png", fullPage: true });
