@@ -3,47 +3,72 @@
 import { useState } from "react";
 import Sidebar from "../components/Sidebard";
 import TopBar from "../components/TopBar";
+import Status from "../components/Status";
 import { RoleCards, UsersTable, UserPanel, ROLES } from "../components/UsersParts";
+import { api, formatDateTime, ROLE_LABELS, useApi } from "../lib/api";
 import shell from "@/Assets/css/Dashboard.module.css";
+import admin from "@/Assets/css/Admin.module.css";
 import styles from "@/Assets/css/UsersAndRoles.module.css";
 
-/**
- * Users and Roles page (administrators only).
- *
- * role: "admin" | "staff"
- * user: { name, roleLabel }
- * onNavigate(page): called by the sidebar to switch pages
- * data:
- *   users: [{ id, name, email, role: "Administrator" | "Records Staff" | "Viewer", active, lastLogin }]
- *   onSave({ id?, email, name, role, active })   called when "Save user" is pressed
- *   onRoleChange(id, role)                       called when a role is changed in the table
- *
- * The lists below update on screen straight away, so the page works before it is
- * connected to the database. Replace them with the saved result when you connect it.
- */
-export default function UsersAndRoles({ role = "admin", user = {}, data = {}, onNavigate = () => {} }) {
-  const { users: initialUsers = [], onSave, onRoleChange } = data;
+// The UI shows role labels; the API takes admin | staff | viewer.
+const ROLE_KEYS = Object.fromEntries(Object.entries(ROLE_LABELS).map(([key, label]) => [label, key]));
 
-  const [users, setUsers] = useState(initialUsers);
+const toRow = (u) => ({
+  id: u.id,
+  name: u.full_name || u.email,
+  email: u.email,
+  role: ROLE_LABELS[u.role] ?? u.role,
+  active: u.is_active,
+  lastLogin: u.last_login_at ? formatDateTime(u.last_login_at) : "Never",
+});
+
+/** UC-1.2 Manage Users and Roles (Administrator only). */
+export default function UsersAndRoles({ role = "admin", user = {}, onNavigate = () => {} }) {
+  const [pageNo, setPageNo] = useState(1);
+  const { data, error, loading, reload } = useApi(`/api/users?page=${pageNo}`);
   // null = panel closed, "new" = adding a user, otherwise the id of the user being edited
-  const [panel, setPanel] = useState("new");
+  const [panel, setPanel] = useState(null);
+  const [message, setMessage] = useState(null);
 
+  const users = (data?.users ?? []).map(toRow);
+  const pagination = data?.pagination;
   const editing = panel && panel !== "new" ? users.find((u) => u.id === panel) : null;
 
-  function changeRole(id, newRole) {
-    setUsers((list) => list.map((u) => (u.id === id ? { ...u, role: newRole } : u)));
-    onRoleChange?.(id, newRole);
+  async function run(action, success) {
+    setMessage(null);
+    try {
+      await action();
+      setMessage({ ok: true, text: success });
+      reload();
+      return true;
+    } catch (e) {
+      setMessage({ ok: false, text: e.message });
+      return false;
+    }
   }
 
-  function save(values) {
-    const payload = editing ? { id: editing.id, ...values } : values;
-    onSave?.(payload);
-    setUsers((list) =>
-      editing
-        ? list.map((u) => (u.id === editing.id ? { ...u, ...values } : u))
-        : [...list, { id: `new-${Date.now()}`, lastLogin: "Never", ...values }]
-    );
-    setPanel(null);
+  function changeRole(id, label) {
+    const target = users.find((u) => u.id === id);
+    run(() => api(`/api/users/${id}`, { method: "PATCH", body: { role: ROLE_KEYS[label] } }), `${target?.email} is now ${label}.`);
+  }
+
+  async function save(values) {
+    if (editing && values.email !== editing.email) {
+      setMessage({ ok: false, text: "An email cannot be changed. Add the new email as a new user instead." });
+      return;
+    }
+    const roleKey = ROLE_KEYS[values.role];
+    const ok = editing
+      ? await run(
+          () => api(`/api/users/${editing.id}`, { method: "PATCH", body: { full_name: values.name, role: roleKey, is_active: values.active } }),
+          `${values.email} was updated.`
+        )
+      : await run(async () => {
+          const created = await api("/api/users", { method: "POST", body: { email: values.email, fullName: values.name, role: roleKey } });
+          // New users start active; the API sets inactive only through an update.
+          if (!values.active) await api(`/api/users/${created.id}`, { method: "PATCH", body: { is_active: false } });
+        }, `${values.email} was added.`);
+    if (ok) setPanel(null);
   }
 
   return (
@@ -67,22 +92,35 @@ export default function UsersAndRoles({ role = "admin", user = {}, data = {}, on
               </button>
             </div>
 
-            <div className={`${styles.columns} ${panel ? "" : styles.single}`}>
-              <div className={styles.left}>
-                <RoleCards users={users} />
-                <UsersTable users={users} onRoleChange={changeRole} onEdit={(id) => setPanel(id)} />
-              </div>
+            {message && <div className={message.ok ? admin.success : admin.error} role="status">{message.text}</div>}
 
-              {panel && (
-                <UserPanel
-                  key={panel}
-                  user={editing}
-                  roles={ROLES.map((r) => r.name)}
-                  onClose={() => setPanel(null)}
-                  onSave={save}
-                />
-              )}
-            </div>
+            <Status loading={loading && !data} error={error} onRetry={reload}>
+              <div className={`${styles.columns} ${panel ? "" : styles.single}`}>
+                <div className={styles.left}>
+                  <RoleCards users={users} />
+                  <UsersTable users={users} onRoleChange={changeRole} onEdit={(id) => setPanel(id)} />
+                  {pagination?.totalPages > 1 && (
+                    <div className={admin.pager}>
+                      <span>{pagination.totalCount} users · page {pagination.page} of {pagination.totalPages}</span>
+                      <span className={admin.pagerBtns}>
+                        <button type="button" className={admin.btn} disabled={pageNo <= 1} onClick={() => setPageNo(pageNo - 1)}>Previous</button>
+                        <button type="button" className={admin.btn} disabled={pageNo >= pagination.totalPages} onClick={() => setPageNo(pageNo + 1)}>Next</button>
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {panel && (
+                  <UserPanel
+                    key={panel}
+                    user={editing}
+                    roles={ROLES.map((r) => r.name)}
+                    onClose={() => setPanel(null)}
+                    onSave={save}
+                  />
+                )}
+              </div>
+            </Status>
           </div>
         </main>
       </div>
