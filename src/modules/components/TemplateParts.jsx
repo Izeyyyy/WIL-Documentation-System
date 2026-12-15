@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import styles from "@/Assets/css/TemplateParts.module.css";
 
 export const REPORT_TYPES = {
@@ -23,18 +23,95 @@ function Chevron() {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /* ---------------- Left card: list of templates ---------------- */
 
-/** templates: [{ id, name, type, placeholders, status }]  selectedId null = a new, unsaved template */
+/**
+ * templates: [{ id, name, type, typeKey, date, placeholders, status }]
+ *   typeKey = key of REPORT_TYPES (used by the filter), date = any Date-parsable value (used by the sort)
+ * selectedId null = a new, unsaved template
+ */
 export function TemplateList({ templates = [], selectedId, onSelect }) {
   const isNew = selectedId == null;
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("newest"); // "newest" | "oldest"
+  const [typeFilter, setTypeFilter] = useState("all");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const time = (t) => {
+      const v = Date.parse(t.date);
+      return Number.isNaN(v) ? 0 : v;
+    };
+
+    return templates
+      .filter((t) => typeFilter === "all" || t.typeKey === typeFilter)
+      .filter((t) => !q || t.name?.toLowerCase().includes(q))
+      .sort((a, b) => (sort === "oldest" ? time(a) - time(b) : time(b) - time(a)));
+  }, [templates, query, sort, typeFilter]);
+
+  const filtering = query.trim() !== "" || typeFilter !== "all";
 
   return (
     <section className={styles.listCard} aria-label="Templates">
       <h2 className={styles.listTitle}>Templates ({templates.length})</h2>
 
+      <div className={styles.toolbar}>
+        <label className={styles.search}>
+          <SearchIcon />
+          <input
+            type="search"
+            className={styles.searchInput}
+            placeholder="Search templates..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search templates"
+          />
+        </label>
+
+        <div className={styles.filters}>
+          <select className={styles.filterSelect} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by date">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+
+          <select className={styles.filterSelect} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by report type">
+            <option value="all">All types</option>
+            {Object.entries(REPORT_TYPES).map(([key, label]) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
+          </select>
+        </div>
+
+        {filtering && (
+          <p className={styles.resultCount}>
+            Showing {visible.length} of {templates.length}
+          </p>
+        )}
+      </div>
+
       <ul className={styles.list}>
-        {templates.map((t) => (
+        {isNew && (
+          <li>
+            <div className={`${styles.item} ${styles.itemOn} ${styles.itemDraft}`}>
+              <span className={styles.itemTop}>
+                <span className={styles.itemName}>New template</span>
+                <span className={`${styles.chip} ${styles.chipDraft}`}>Draft</span>
+              </span>
+              <span className={styles.itemMeta}>Not saved yet</span>
+            </div>
+          </li>
+        )}
+
+        {visible.map((t) => (
           <li key={t.id}>
             <button
               type="button"
@@ -55,16 +132,8 @@ export function TemplateList({ templates = [], selectedId, onSelect }) {
           </li>
         ))}
 
-        {isNew && (
-          <li>
-            <div className={`${styles.item} ${styles.itemOn} ${styles.itemDraft}`}>
-              <span className={styles.itemTop}>
-                <span className={styles.itemName}>New template</span>
-                <span className={`${styles.chip} ${styles.chipDraft}`}>Draft</span>
-              </span>
-              <span className={styles.itemMeta}>Not saved yet</span>
-            </div>
-          </li>
+        {templates.length > 0 && visible.length === 0 && (
+          <li><p className={styles.empty}>No templates match your search</p></li>
         )}
       </ul>
     </section>

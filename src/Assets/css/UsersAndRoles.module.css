@@ -62,10 +62,95 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- Search ---------- */
+.search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+}
+
+.search:focus-within {
+  border-color: #111;
+  outline: 2px solid #ffd102;
+  outline-offset: 0;
+}
+
+.searchIcon {
+  flex: none;
+  color: #555;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  color: #111;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.search input::placeholder {
+  color: #999;
+}
+
+/* hide the browser's built-in clear icon; we render our own */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clearBtn {
+  flex: none;
+  padding: 0 4px;
+  font-size: 20px;
+  line-height: 1;
+  color: #555;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  color: #111;
+}
+
+.noMatch {
+  margin: 0;
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #888;
+  background: #fff;
+  border: 1px solid #e4e4e0;
+  border-radius: 10px;
 }
 
 @media (max-width: 1100px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Panel open: the panel sets the row height, the table fills the left column and scrolls */
+@media (min-width: 1101px) {
+  .columns:not(.single) .left {
+    contain: size;
+  }
+
+  /* 3rd child of .left is the users table (1st role cards, 2nd search) */
+  .columns:not(.single) .left > :nth-child(3) {
+    max-height: none;
   }
 }

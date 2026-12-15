@@ -37,11 +37,17 @@
 }
 
 /* ---------- Users table ---------- */
+/* Only the table scrolls. With the panel closed it is capped to the space left
+   in the viewport (adjust 395px if your header changes); with the panel open
+   the page CSS removes the cap and lets it fill the column. */
 .table {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: max(360px, calc(100vh - 395px));
+  overflow-y: auto;
   background: #fff;
   border: 1px solid #e4e4e0;
   border-radius: 10px;
-  overflow: hidden;
 }
 
 .row {
@@ -56,6 +62,9 @@
 }
 
 .head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   min-height: 42px;
   font-size: 13px;
   color: #555;

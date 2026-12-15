@@ -1,3 +1,24 @@
+/* ---------- Button reset ----------
+   Keep this FIRST in the file: it has the same specificity as the classes
+   below, so anything declared after it (.card, .statCard, .docBody, ...)
+   overrides it. This replaces the old inline `clickable` style. */
+.btnReset {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+}
+
+.btnReset:disabled {
+  cursor: default;
+}
+
 /* ---------- Page header ---------- */
 .pageHeader {
   display: flex;
@@ -35,6 +56,7 @@
   color: #000;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .primaryBtn:hover {
@@ -67,7 +89,7 @@
 /* ---------- Stat cards ---------- */
 .statGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 24px;
   margin-top: 36px;
 }
@@ -75,8 +97,13 @@
 .statCard {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   min-height: 122px;
   padding: 18px 20px 17px;
+}
+
+.statCard:hover {
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
 }
 
 .statLabel {
@@ -267,6 +294,11 @@
   font-size: 20px !important;
 }
 
+/* "Removed from Drive" number when it is clickable */
+.syncLink {
+  text-align: right;
+}
+
 .syncBtn {
   display: flex;
   align-items: center;
@@ -287,6 +319,11 @@
 
 .syncBtn:hover {
   background: #f7f7f5;
+}
+
+.syncBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 /* ---------- Tables ---------- */
@@ -354,6 +391,10 @@
 .docBody {
   padding: 12px 0;
   border-bottom: 1px solid #e1e1db;
+}
+
+.docBody:hover:not(:disabled) {
+  background: #fafaf8;
 }
 
 .docBody:last-child {
@@ -482,6 +523,4 @@
   .statGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
 }
-

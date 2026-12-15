@@ -201,7 +201,7 @@ export function SyncHistory({ connected, sync = {}, onSyncNow }) {
   const { last, next, history = [] } = sync;
 
   return (
-    <section className={styles.card} aria-label="Sync history">
+    <section className={`${styles.card} ${styles.historyCard}`} aria-label="Sync history">
       <div className={styles.historyHead}>
         <h2 className={styles.cardTitle}>Sync history</h2>
         <button type="button" className={styles.syncBtn} disabled={!connected} onClick={() => onSyncNow?.()}>

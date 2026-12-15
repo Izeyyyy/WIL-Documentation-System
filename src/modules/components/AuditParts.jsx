@@ -4,29 +4,60 @@ import styles from "@/Assets/css/AuditParts.module.css";
 
 export const DEFAULT_OPTIONS = {
   dateRanges: ["Last 7 days", "Last 30 days", "This month", "Last 3 months", "Last year"],
-  actions: [
-    "Sign-in",
-    "Code assigned",
-    "Code confirmed",
-    "Classification corrected",
-    "Role changed",
-    "Sync run",
-    "Report generated",
-  ],
-  entities: ["Document", "User", "Report", "Session", "Shared Drive"],
+  actions: ["INSERT", "UPDATE", "DELETE", "SIGN_IN", "SIGN_OUT", "SYNC_RUN", "REPORT_GENERATED"],
+  entities: ["documents", "profiles", "report_templates", "generated_reports", "sync_runs"],
 };
 
-/** Chip colour per action. Anything not listed falls back to grey. */
-const CHIP = {
-  "Report generated": "blue",
-  "Code confirmed": "green",
-  "Classification corrected": "amber",
-  "Code assigned": "amber",
-  "Role changed": "purple",
+/**
+ * Chip colour per action. Change a value to any of:
+ * blue | green | red | amber | orange | purple | teal | grey
+ * Anything not listed falls back to grey.
+ */
+export const ACTION_COLORS = {
+  // Row changes (database triggers)
+  INSERT: "green",
+  UPDATE: "amber",
+  DELETE: "red",
+
+  // Authentication
+  SIGN_IN: "blue",
+  SIGN_IN_FAILED: "red",
+  SIGN_OUT: "grey",
+
+  // Users and files
+  USER_CREATED: "green",
+  FILE_EXCLUDED: "orange",
+
+  // Exports and views
+  AUDIT_LOG_EXPORTED: "purple",
+  DOCUMENTS_EXPORTED: "purple",
+  DOCUMENT_VIEWED: "teal",
+
+  // Drive and sync
+  DRIVE_CONNECTED: "green",
+  DRIVE_CONNECTION_FAILED: "red",
+  SYNC_RUN: "teal",
+  APP_PROPERTIES_WRITE_FAILED: "red",
+
+  // Reports
+  REPORT_GENERATED: "blue",
+  REPORT_FAILED: "red",
 };
+
+/** SIGN_IN_FAILED -> "Sign in failed" */
+function actionLabel(action = "") {
+  const text = String(action).replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 function Chip({ action }) {
-  return <span className={`${styles.chip} ${styles[CHIP[action] || "grey"]}`}>{action}</span>;
+  const color = ACTION_COLORS[action] || "grey";
+  const label = actionLabel(action);
+  return (
+    <span className={`${styles.chip} ${styles[color]}`} title={action}>
+      {label}
+    </span>
+  );
 }
 
 function Chevron() {
@@ -48,7 +79,7 @@ export function AuditFilters({ values, options = {}, events = [], onChange }) {
   const fields = [
     { name: "range", label: "Date range", list: dateRanges, all: null },
     { name: "user", label: "User", list: users, all: "All users" },
-    { name: "action", label: "Action", list: actions, all: "All actions" },
+    { name: "action", label: "Action", list: actions, all: "All actions", format: actionLabel },
     { name: "entity", label: "Entity", list: entities, all: "All entities" },
   ];
 
@@ -64,7 +95,7 @@ export function AuditFilters({ values, options = {}, events = [], onChange }) {
             >
               {f.all && <option value="">{f.all}</option>}
               {f.list.map((o) => (
-                <option key={o} value={o}>{o}</option>
+                <option key={o} value={o}>{f.format ? f.format(o) : o}</option>
               ))}
             </select>
             <Chevron />
@@ -98,11 +129,11 @@ export function AuditTable({ events = [], selectedId, onSelect }) {
             className={`${styles.row} ${styles.item} ${e.id === selectedId ? styles.selected : ""}`}
             onClick={() => onSelect?.(e.id)}
           >
-            <span>{e.when}</span>
-            <span>{e.user}</span>
+            <span title={e.when}>{e.when}</span>
+            <span title={e.user}>{e.user}</span>
             <span><Chip action={e.action} /></span>
-            <span>{e.entity}</span>
-            <span className={styles.details} title={e.details}>{e.details}</span>
+            <span title={e.entity}>{e.entity}</span>
+            <span title={e.details}>{e.details}</span>
           </button>
         ))
       )}

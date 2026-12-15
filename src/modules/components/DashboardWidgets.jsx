@@ -4,7 +4,9 @@ import Icon from "./Icons";
 import styles from "@/Assets/css/DashboardWidgets.module.css";
 
 // Every number and bar is a button that opens a filtered list (UC-3.3).
-const clickable = { cursor: "pointer", background: "none", border: 0, padding: 0, font: "inherit", textAlign: "left", width: "100%" };
+// The button reset lives in the CSS module (.btnReset) instead of an inline style,
+// so it no longer overrides the background, padding and border of .card, .statCard and .docBody.
+const reset = styles.btnReset;
 
 /* ---------------- Page header ---------------- */
 
@@ -30,9 +32,14 @@ export function PageHeader({ title = "Dashboard", subtitle = "Your workspace, at
 /** stats: [{ label, value, note, onClick }] — cards with value null are not shown. */
 export function StatCards({ stats = [] }) {
   return (
-    <div className={styles.statGrid} style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+    <div className={styles.statGrid} style={{ "--cols": stats.length }}>
       {stats.map((stat) => (
-        <button key={stat.label} type="button" className={styles.card + " " + styles.statCard} style={clickable} onClick={stat.onClick}>
+        <button
+          key={stat.label}
+          type="button"
+          className={`${reset} ${styles.card} ${styles.statCard}`}
+          onClick={stat.onClick}
+        >
           <p className={styles.statLabel}>{stat.label}</p>
           <p className={styles.statValue}>{stat.value ?? "—"}</p>
           {stat.note && <p className={styles.statFoot}><span>{stat.note}</span></p>}
@@ -59,8 +66,14 @@ export function CategoryChart({ title = "Documents by category", items = [], onS
       ) : (
         <div className={styles.columns}>
           {items.map((item) => (
-            <button key={item.label} type="button" className={styles.column} style={clickable}
-              title={`${item.title}: ${item.value}`} aria-label={`${item.title}: ${item.value} documents`} onClick={() => onSelect?.(item.label)}>
+            <button
+              key={item.label}
+              type="button"
+              className={`${reset} ${styles.column}`}
+              title={`${item.title}: ${item.value}`}
+              aria-label={`${item.title}: ${item.value} documents`}
+              onClick={() => onSelect?.(item.label)}
+            >
               <span className={styles.columnValue}>{item.value}</span>
               <div className={styles.columnTrack}>
                 <div className={styles.columnBar} style={{ height: `${(item.value / max) * 100}%` }} />
@@ -86,7 +99,12 @@ export function PurposeChart({ title = "Documents by purpose", items = [], onSel
         <ul className={styles.bars}>
           {items.map((item) => (
             <li key={item.label}>
-              <button type="button" className={styles.barRow} style={clickable} title={item.title} onClick={() => onSelect?.(item.label)}>
+              <button
+                type="button"
+                className={`${reset} ${styles.barRow}`}
+                title={item.title}
+                onClick={() => onSelect?.(item.label)}
+              >
                 <span className={styles.barLabel}>{item.label}</span>
                 <div className={styles.barTrack}>
                   <div className={styles.barFill} style={{ width: `${(item.value / max) * 100}%` }} />
@@ -122,7 +140,13 @@ export function SyncStatus({ sync = {}, onSyncNow, busy, onOpen }) {
           <div key={row.label} className={styles.syncRow}>
             <dt>{row.label}</dt>
             <dd className={row.big ? styles.syncBig : undefined}>
-              {row.big && onOpen && row.value ? <button type="button" style={clickable} onClick={onOpen}>{row.value}</button> : row.value ?? "—"}
+              {row.big && onOpen && row.value ? (
+                <button type="button" className={`${reset} ${styles.syncLink}`} onClick={onOpen}>
+                  {row.value}
+                </button>
+              ) : (
+                row.value ?? "—"
+              )}
             </dd>
           </div>
         ))}
@@ -158,7 +182,13 @@ export function RecentReports({ rows = [] }) {
           <p className={styles.emptyRow}>No reports generated yet</p>
         ) : (
           rows.map((row) => (
-            <button key={row.id} type="button" className={`${styles.docRow} ${styles.docBody}`} style={clickable} onClick={row.onOpen} disabled={!row.onOpen}>
+            <button
+              key={row.id}
+              type="button"
+              className={`${reset} ${styles.docRow} ${styles.docBody}`}
+              onClick={row.onOpen}
+              disabled={!row.onOpen}
+            >
               <span className={styles.docTitle}>{row.title}</span>
               <span className={styles.cellText}>{row.code}</span>
               <span className={styles.cellText}>{row.template}</span>

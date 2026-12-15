@@ -76,54 +76,33 @@
   flex: none;
 }
 
+/* Footer: logout only */
 .user {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   margin: auto 12px 0;
-  padding: 14px 12px;
+  padding: 14px 0;
   border-top: 1px solid #e4e4e0;
 }
 
-.userText {
-  min-width: 0;
-}
-
-.userName {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a1a1a;
-}
-
-.userRole {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: #77776f;
-}
-
-.userIcon {
-  flex: none;
-  color: #77776f;
-}
-
 .logout {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: #77776f;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 39px;
+  padding: 0 6px 0 11px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a1a;
   background: none;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .logout:hover {
-  color: #111;
-  background: #f1f1ee;
+  background: #f4f4f1;
 }
 
 .logout:focus-visible {

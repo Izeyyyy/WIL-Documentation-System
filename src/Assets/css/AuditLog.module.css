@@ -58,11 +58,22 @@
   margin-top: 16px;
 }
 
+/* Left column: table (scrolls) + pager (pinned) */
 .left {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+@media (min-width: 1101px) {
+  .left {
+    contain: size; /* its content must not set the row height; the details panel does */
+  }
 }
 
 .pager {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
