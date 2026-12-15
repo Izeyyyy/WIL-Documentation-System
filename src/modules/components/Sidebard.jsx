@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Icon from "./Icons";
+import UserMenu from "./UserMenu";
 import styles from "@/Assets/css/Sidebar.module.css";
 import logo from "@/Assets/wildcat-logo.png";
 
@@ -47,7 +48,7 @@ const GROUPS = [
  * @param {{
  *   role?: "admin" | "staff" | "viewer",
  *   active?: string,
- *   user?: { name?: string, roleLabel?: string },
+ *   user?: { name?: string, email?: string, roleLabel?: string },
  *   onNavigate?: (page: string) => void
  * }} props
  */
@@ -104,28 +105,7 @@ export default function Sidebar({
       </nav>
 
       <div className={styles.user}>
-        <div className={styles.userText}>
-          <p className={styles.userName}>{user.name || "—"}</p>
-          <p className={styles.userRole}>{user.roleLabel}</p>
-        </div>
-        <button
-          type="button"
-          className={styles.logout}
-          onClick={handleLogout}
-          aria-label="Log out"
-          title="Log out"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+        <UserMenu user={user} onLogout={handleLogout} />
       </div>
     </aside>
   );

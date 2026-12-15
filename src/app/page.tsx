@@ -14,7 +14,6 @@ import ReferenceCode from "@/modules/components/ReferenceCode";
 import DriveConnections from "@/modules/driveconnections/DriveConnections";
 import DocumentDetail from "@/modules/document/DocumentDetail";
 
-
 type Page =
   | "dashboard"
   | "masterlist"
@@ -78,10 +77,6 @@ export default function Home() {
     if (!(PAGES as string[]).includes(p) || (p === page && JSON.stringify(next) === JSON.stringify(params))) return;
     window.history.pushState({ page: p, params: next }, "");
     setView({ page: p as Page, params: next });
-  }
-
-  function goBack() {
-    if (page !== "dashboard") window.history.back();
   }
 
   // Browser Back/Forward buttons move between pages
@@ -183,32 +178,5 @@ export default function Home() {
   else if (shown === "document")
     view = <DocumentDetail role={role} user={user} params={params} onNavigate={navigate} />;
 
-  return (
-    <>
-      {/* Keyed on params too, so a new filter or document re-initialises the page. */}
-      <Fragment key={`${shown}:${JSON.stringify(params)}`}>{view}</Fragment>
-      {shown !== "dashboard" && (
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Go back to the previous page"
-          style={{
-            position: "fixed",
-            left: 16,
-            bottom: 16,
-            zIndex: 50,
-            padding: "8px 14px",
-            border: "1px solid #dcdcd8",
-            borderRadius: 8,
-            background: "#fff",
-            font: "500 14px Inter, sans-serif",
-            cursor: "pointer",
-            boxShadow: "0 1px 3px rgba(0,0,0,.12)",
-          }}
-        >
-          ← Back
-        </button>
-      )}
-    </>
-  );
+  return <Fragment key={`${shown}:${JSON.stringify(params)}`}>{view}</Fragment>;
 }
