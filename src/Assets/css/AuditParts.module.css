@@ -47,23 +47,47 @@
 }
 
 /* ---------- Table ---------- */
+/* Fills the space above the pager and scrolls on its own */
 .table {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #fff;
   border: 1px solid #e4e4e0;
   border-radius: 10px;
-  overflow: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c9c4 transparent;
 }
 
+.table::-webkit-scrollbar {
+  width: 8px;
+}
+
+.table::-webkit-scrollbar-thumb {
+  background: #c9c9c4;
+  border-radius: 999px;
+}
+
+/* Every row (header included) shares the exact same column template and box model,
+   so the columns line up. minmax(0, …) stops long values from stretching one row. */
 .row {
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: 1.2fr 1.25fr 1.65fr 0.95fr 1.4fr;
+  grid-template-columns:
+    minmax(0, 1.25fr)
+    minmax(0, 1.3fr)
+    minmax(0, 1.5fr)
+    minmax(0, 1.2fr)
+    minmax(0, 1.3fr);
   align-items: center;
-  column-gap: 12px;
+  column-gap: 14px;
   width: 100%;
   min-height: 56px;
-  padding: 0 15px;
+  padding: 0 16px;
   font: inherit;
   font-size: 13px;
+  line-height: 18px;
   text-align: left;
   color: #111;
   background: none;
@@ -71,9 +95,21 @@
   border-top: 1px solid #e4e4e0;
 }
 
+/* Every cell truncates instead of wrapping or overflowing */
+.row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   min-height: 42px;
   font-size: 13px;
+  font-weight: 600;
   color: #555;
   background: #f7f7f5;
   border-top: 0;
@@ -97,12 +133,6 @@
   background: #fff3bd;
 }
 
-.details {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .empty {
   margin: 0;
   padding: 56px 16px;
@@ -111,18 +141,24 @@
   color: #888;
 }
 
-/* ---------- Chips ---------- */
+/* ---------- Chips (action colours) ---------- */
 .chip {
   display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
   padding: 3px 10px;
   font-size: 12px;
+  font-weight: 500;
   line-height: 14px;
+  vertical-align: middle;
   border-radius: 999px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .blue {
-  color: #2c4fa3;
+  color: #1f4a9e;
   background: #e3edff;
 }
 
@@ -131,14 +167,29 @@
   background: #dff1e5;
 }
 
+.red {
+  color: #a82020;
+  background: #fde4e4;
+}
+
 .amber {
   color: #8a5a00;
   background: #fff0b3;
 }
 
+.orange {
+  color: #a34a00;
+  background: #ffe6d0;
+}
+
 .purple {
   color: #5a3fa0;
   background: #ece6fb;
+}
+
+.teal {
+  color: #0f6b73;
+  background: #d9f2f4;
 }
 
 .grey {
@@ -208,6 +259,7 @@
 .facts dd {
   margin: 0;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .sectionLabel {
@@ -245,6 +297,7 @@
   justify-content: flex-end;
   gap: 4px 6px;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .changeValue s {
@@ -266,12 +319,20 @@
   color: #777;
 }
 
+/* Single column (<=1100px): no row to stretch into, so cap the table height */
+@media (max-width: 1100px) {
+  .table {
+    flex: none;
+    max-height: 560px;
+  }
+}
+
 @media (max-width: 900px) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .row {
-    grid-template-columns: 1.2fr 1.2fr 1.5fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.5fr);
   }
   .row > :nth-child(4),
   .row > :nth-child(5) {

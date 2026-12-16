@@ -29,10 +29,21 @@ export default function UsersAndRoles({ role = "admin", user = {}, onNavigate = 
   // null = panel closed, "new" = adding a user, otherwise the id of the user being edited
   const [panel, setPanel] = useState(null);
   const [message, setMessage] = useState(null);
+  const [search, setSearch] = useState("");
 
   const users = (data?.users ?? []).map(toRow);
   const pagination = data?.pagination;
   const editing = panel && panel !== "new" ? users.find((u) => u.id === panel) : null;
+
+  // Search matches name, email, role, or status. Role cards and the edit panel use the full list.
+  const term = search.trim().toLowerCase();
+  const visibleUsers = term
+    ? users.filter((u) =>
+        [u.name, u.email, u.role, u.active ? "active" : "inactive"].some((v) =>
+          String(v).toLowerCase().includes(term)
+        )
+      )
+    : users;
 
   async function run(action, success) {
     setMessage(null);
@@ -98,7 +109,32 @@ export default function UsersAndRoles({ role = "admin", user = {}, onNavigate = 
               <div className={`${styles.columns} ${panel ? "" : styles.single}`}>
                 <div className={styles.left}>
                   <RoleCards users={users} />
-                  <UsersTable users={users} onRoleChange={changeRole} onEdit={(id) => setPanel(id)} />
+
+                  <label className={styles.search}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" className={styles.searchIcon}>
+                      <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <input
+                      type="search"
+                      value={search}
+                      placeholder="Search by name, email, role, or status"
+                      aria-label="Search users"
+                      onChange={(e) => setSearch(e.target.value)}
+                      onKeyDown={(e) => e.key === "Escape" && setSearch("")}
+                    />
+                    {search && (
+                      <button type="button" className={styles.clearBtn} aria-label="Clear search" onClick={() => setSearch("")}>
+                        ×
+                      </button>
+                    )}
+                  </label>
+
+                  {term && visibleUsers.length === 0 ? (
+                    <p className={styles.noMatch}>No users match “{search.trim()}”.</p>
+                  ) : (
+                    <UsersTable users={visibleUsers} onRoleChange={changeRole} onEdit={(id) => setPanel(id)} />
+                  )}
+
                   {pagination?.totalPages > 1 && (
                     <div className={admin.pager}>
                       <span>{pagination.totalCount} users · page {pagination.page} of {pagination.totalPages}</span>

@@ -1,3 +1,44 @@
+/* ---------- Page header ---------- */
+.page {
+  width: 100%;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #222;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #7a5a00;
+  background: #fff0b3;
+  border-radius: 999px;
+}
+
 /* ---------- Filters ---------- */
 .filters {
   display: grid;
@@ -231,6 +272,12 @@
   .grid > :nth-child(3),
   .grid > :nth-child(5) {
     display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .titleRow {
+    flex-direction: column;
   }
 }
 

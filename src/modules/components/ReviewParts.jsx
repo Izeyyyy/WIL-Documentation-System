@@ -1,6 +1,30 @@
+import { useMemo, useState } from "react";
 import styles from "@/Assets/css/ReviewParts.module.css";
 
 const FIELDS = ["Category", "Purpose", "Title", "Document date"];
+
+const TYPE_GROUPS = {
+  all: { label: "All types", exts: null },
+  excel: { label: "Excel", exts: ["xls", "xlsx", "csv"] },
+  pdf: { label: "PDF", exts: ["pdf"] },
+  word: { label: "Word", exts: ["doc", "docx"] },
+  powerpoint: { label: "PowerPoint", exts: ["ppt", "pptx"] },
+  other: { label: "Other", exts: [] },
+};
+
+function getExt(name = "") {
+  const i = name.lastIndexOf(".");
+  return i === -1 ? "" : name.slice(i + 1).toLowerCase();
+}
+
+function matchesType(name, type) {
+  if (type === "all") return true;
+  const ext = getExt(name);
+  if (type === "other") {
+    return !Object.values(TYPE_GROUPS).some((g) => g.exts?.includes(ext));
+  }
+  return TYPE_GROUPS[type].exts.includes(ext);
+}
 
 function FileIcon() {
   return (
@@ -43,21 +67,96 @@ function ScanIcon() {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /* ---------------- Left box: files waiting for classification ---------------- */
 
 /** files: [{ id, name, location, date, status }]  status defaults to "No code yet" */
 export function FileList({ files = [], selectedId, onSelect }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("newest"); // "newest" | "oldest"
+  const [type, setType] = useState("all");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const time = (f) => {
+      const t = Date.parse(f.date);
+      return Number.isNaN(t) ? 0 : t;
+    };
+
+    return files
+      .filter((f) => matchesType(f.name, type))
+      .filter((f) => !q || f.name?.toLowerCase().includes(q))
+      .sort((a, b) => (sort === "oldest" ? time(a) - time(b) : time(b) - time(a)));
+  }, [files, query, sort, type]);
+
+  const filtering = query.trim() !== "" || type !== "all";
+
   return (
-    <section className={styles.box} aria-label="Files to classify">
+    <section className={`${styles.box} ${styles.listBox}`} aria-label="Files to classify">
       <h2 className={styles.boxTitle}>
         {files.length} {files.length === 1 ? "File needs" : "Files need"} classifications
       </h2>
 
+      <div className={styles.toolbar}>
+        <label className={styles.search}>
+          <SearchIcon />
+          <input
+            type="search"
+            className={styles.searchInput}
+            placeholder="Search files..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search files"
+          />
+        </label>
+
+        <div className={styles.filters}>
+          <select
+            className={styles.select}
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            aria-label="Sort by date"
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+
+          <select
+            className={styles.select}
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            aria-label="Filter by file type"
+          >
+            {Object.entries(TYPE_GROUPS).map(([key, g]) => (
+              <option key={key} value={key}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {filtering && (
+          <p className={styles.resultCount}>
+            Showing {visible.length} of {files.length}
+          </p>
+        )}
+      </div>
+
       {files.length === 0 ? (
         <p className={styles.empty}>No files to review</p>
+      ) : visible.length === 0 ? (
+        <p className={styles.empty}>No files match your search</p>
       ) : (
         <ul className={styles.fileList}>
-          {files.map((f) => (
+          {visible.map((f) => (
             <li key={f.id}>
               <button
                 type="button"

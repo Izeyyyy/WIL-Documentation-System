@@ -97,7 +97,13 @@ export default function ReportTemplates({ role, user, onNavigate }) {
           <div className={styles.columns}>
             <TemplateList
               templates={list.map((t) => ({
-                id: t.id, name: t.name, type: REPORT_TYPES[t.report_type], placeholders: t.template_fields.length,
+                id: t.id,
+                name: t.name,
+                type: REPORT_TYPES[t.report_type],
+                typeKey: t.report_type,
+                // Adjust these field names if your API uses different ones
+                date: t.updated_at ?? t.created_at,
+                placeholders: t.template_fields.length,
                 status: t.is_active ? "Active" : "Inactive",
               }))}
               selectedId={selectedId}

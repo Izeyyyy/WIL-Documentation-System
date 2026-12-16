@@ -8,8 +8,15 @@
   border-radius: 8px;
 }
 
+/* Fixed-height left box so the list inside it can scroll.
+   Must stay after .box so it overrides min-height. */
+.listBox {
+  height: 736px;
+  min-height: 0;
+}
+
 .boxTitle {
-  margin: 0 0 40px;
+  margin: 0 0 16px;
   font-size: 20px;
   line-height: 24px;
   font-weight: 700;
@@ -22,14 +29,94 @@
   color: #888;
 }
 
-/* ---------- File list ---------- */
-.fileList {
+/* ---------- Search + filters ---------- */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  color: #666;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+}
+
+.search:focus-within {
+  border-color: #ffd102;
+  box-shadow: 0 0 0 2px #fff0b3;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  color: #111;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+}
+
+.select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: #111;
+  background: #fff;
+  border: 1px solid #dcdcd8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: 2px solid #ffd102;
+  outline-offset: 1px;
+}
+
+.resultCount {
   margin: 0;
-  padding: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+/* ---------- File list (scrollable) ---------- */
+.fileList {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px 0 0;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c9c4 transparent;
+}
+
+.fileList::-webkit-scrollbar {
+  width: 8px;
+}
+
+.fileList::-webkit-scrollbar-thumb {
+  background: #c9c9c4;
+  border-radius: 999px;
 }
 
 .file {
